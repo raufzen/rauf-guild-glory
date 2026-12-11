@@ -56,8 +56,9 @@ def seed(base_dir):
             os.makedirs(os.path.join(base_dir, d), exist_ok=True)
         except Exception:
             pass
-    # Templates/assets shipped inside the APK must be copied to writable storage
-    # (importlib resources are not browsable with os.path).
+    # Templates/assets shipped inside the APK must be copied to writable storage.
+    # Always overwrite bundled templates/assets so app updates take effect
+    # (older versions copied them once and then left stale UI behind).
     for d in ("templates", "assets"):
         src_dir = os.path.join(_HERE, d)
         dst_dir = os.path.join(base_dir, d)
@@ -71,12 +72,22 @@ def seed(base_dir):
             except Exception:
                 continue
             for fname in files:
+                src = os.path.join(root, fname)
                 dst = os.path.join(target_root, fname)
-                if os.path.exists(dst):
-                    continue
                 try:
-                    with open(os.path.join(root, fname), "rb") as fi, open(dst, "wb") as fo:
-                        fo.write(fi.read())
+                    with open(src, "rb") as fi:
+                        data = fi.read()
+                    # write if missing or different
+                    write = True
+                    if os.path.exists(dst):
+                        try:
+                            with open(dst, "rb") as fo:
+                                write = fo.read() != data
+                        except Exception:
+                            write = True
+                    if write:
+                        with open(dst, "wb") as fo:
+                            fo.write(data)
                 except Exception:
                     pass
 
@@ -89,7 +100,7 @@ def start(base_dir, preferred_port=20000):
         _STATE["started"] = True
     seed(base_dir)
     os.environ["GG_DATA_DIR"] = base_dir
-    os.environ.setdefault("ADMIN_PASSWORD", "YASH")
+    os.environ.setdefault("ADMIN_PASSWORD", "RAUFZEN")
     _log(base_dir, "=== panel starting ===")
     t = threading.Thread(target=_run, args=(base_dir, int(preferred_port)), name="gg-panel", daemon=True)
     t.start()

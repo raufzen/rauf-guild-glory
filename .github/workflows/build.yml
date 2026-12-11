@@ -37,24 +37,24 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/RAUF-GUILD-GLORY-v2.2.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/RAUF-GUILD-GLORY-v2.3.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: RAUF-GUILD-GLORY-APK
-          path: out/RAUF-GUILD-GLORY-v2.2.apk
+          path: out/RAUF-GUILD-GLORY-v2.3.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v2.2.${{ github.run_number }}
-          name: RAUF GUILD GLORY v2.2.${{ github.run_number }}
+          tag_name: v2.3.${{ github.run_number }}
+          name: RAUF GUILD GLORY v2.3.${{ github.run_number }}
           body: |
-            **RAUF GUILD GLORY v2.2** — self-contained panel app
+            **RAUF GUILD GLORY v2.3** — self-contained panel app
             Panel phone ke andar hi chalta hai (Python + Chaquopy), open karte hi auto-start.
 
             Install: APK download karo → unknown sources allow → install → open.
-          files: out/RAUF-GUILD-GLORY-v2.2.apk
+          files: out/RAUF-GUILD-GLORY-v2.3.apk
           generate_release_notes: true

@@ -141,7 +141,7 @@ input:focus{border-color:var(--g)}
     </div>
     <div class="card">
       <h3>Create Standalone Squad</h3>
-      <div class="mut">Bina guild ke bhi bots create kar sakte ho (admin/legacy API).</div>
+      <div class="mut">Bina guild ke bhi bots create kar sakte ho (same clan ID use hogi).</div>
       <button class="btn sec" style="width:100%;margin-top:10px" onclick="createTeam()">Create 4 bots</button>
       <div class="msg" id="teamMsg"></div>
     </div>
@@ -160,7 +160,7 @@ input:focus{border-color:var(--g)}
     <div class="card">
       <h3>Redeem Coupon</h3>
       <div class="row">
-        <input id="coupon" placeholder="YASH-XXXXXXXX" style="flex:1;min-width:160px">
+        <input id="coupon" placeholder="RAUF-XXXXXXXX" style="flex:1;min-width:160px">
         <button class="btn" onclick="redeem()">Redeem</button>
       </div>
       <div class="msg" id="redeemMsg"></div>
@@ -293,8 +293,10 @@ async function startGuild(){
 }
 async function createTeam(){
   const m=$('teamMsg'); m.className='msg'; m.textContent='Creating...';
+  const clan_id=$('guildId').value.trim();
+  if(!clan_id){ m.className='msg err'; m.textContent='Pehle Guild/Clan ID daalo.'; return; }
   try{
-    const r=await postJSON('/api/create_team',{region:$('region').value,clan_id:$('guildId').value.trim(),count:4});
+    const r=await postJSON('/api/create_team',{region:$('region').value,clan_id,count:4});
     m.className='msg '+(r.ok?'ok':'err'); m.textContent=r.ok?(r.msg||'Started'):(r.error||'Failed');
     loadStats(); loadTeams();
   }catch(e){ m.className='msg err'; m.textContent=e.message; }

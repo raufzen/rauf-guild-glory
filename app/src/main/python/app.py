@@ -2,7 +2,7 @@
 # auto_deps disabled on Android (deps prebundled)
 # ==============================================================================
 #  RAUF,@rauf02 BR RANK GLORY — Master Web System & Core Automation
-#  Brand: YASH | Mode: Battle Royale (BR Rank Glory) | Architecture: AIOHTTP Web
+#  Brand: RAUF GUILD GLORY | Mode: Battle Royale (BR Rank Glory) | Architecture: AIOHTTP Web
 # ==============================================================================
 
 import asyncio
@@ -87,7 +87,7 @@ os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 3600
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "YASH")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "RAUFZEN")
 
 # Battle Royale Configuration (Strictly BR Mode)
 BR_MODE_ID = 1
@@ -282,19 +282,19 @@ def print_colored(text: str, color: str = Colors.WHITE):
 
 
 def print_success(text: str):
-    print_colored(f"[YASH ✓] {text}", Colors.GREEN)
+    print_colored(f"[RAUF ✓] {text}", Colors.GREEN)
 
 
 def print_error(text: str):
-    print_colored(f"[YASH ✗] {text}", Colors.RED)
+    print_colored(f"[RAUF ✗] {text}", Colors.RED)
 
 
 def print_warning(text: str):
-    print_colored(f"[YASH !] {text}", Colors.YELLOW)
+    print_colored(f"[RAUF !] {text}", Colors.YELLOW)
 
 
 def print_info(text: str):
-    print_colored(f"[YASH i] {text}", Colors.CYAN)
+    print_colored(f"[RAUF i] {text}", Colors.CYAN)
 
 
 # ==================== BOT STATE ====================
@@ -321,6 +321,7 @@ class BotState:
             "clan_id": "",
             "started_at": 0.0,
             "stage_text": "Idle",
+            "message": "Idle",
         }
         self.start_time = time.time()
         self.paused: set = set()
@@ -572,7 +573,7 @@ def load_users() -> dict:
     try:
         with open(USERS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-            # Ensure admin account is synced with ADMIN_PASSWORD ("YASH")
+            # Ensure admin account is synced with ADMIN_PASSWORD ("RAUF")
             admin_pwd_hash = hashlib.sha256(ADMIN_PASSWORD.encode()).hexdigest()
             if "admin" not in data or data.get("admin", {}).get("password") != admin_pwd_hash:
                 data["admin"] = {
@@ -596,8 +597,8 @@ def save_users(users: dict):
 def load_coupons() -> dict:
     if not os.path.exists(COUPONS_FILE):
         default_coupons = {
-            "YASH-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
-            "YASH-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
+            "RAUF-PRO-GLORY": {"credits": 500, "created": time.time(), "used_by": None},
+            "RAUF-WELCOME": {"credits": 50, "created": time.time(), "used_by": None},
         }
         save_coupons(default_coupons)
         return default_coupons
@@ -644,16 +645,26 @@ def _current_user(request):
 
 
 # ==================== TEAMS STORAGE ====================
-def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None) -> str:
+def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional[str] = None, owner_username: Optional[str] = None) -> str:
     gid = group_id or str(clan_id)
     path = os.path.join(TEAMS_DIR, f"group_{gid}.json")
     data = {
         "clan_id": str(clan_id),
         "region": str(region).upper(),
         "group_id": str(gid),
+        "owner_username": str(owner_username or ""),
         "created_at": time.time(),
         "accounts": accounts,
     }
+    # preserve existing owner if not passed
+    if (not owner_username) and os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                old = json.load(f)
+            if old.get("owner_username"):
+                data["owner_username"] = old.get("owner_username")
+        except Exception:
+            pass
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
     return str(gid)
@@ -1010,14 +1021,14 @@ async def send_keep_alive(region="BD") -> bytes:
         return bytes.fromhex("0219")
 
 
-# ==================== YASH BR RANK SQUAD PACKETS ====================
+# ==================== RAUF GUILD GLORY SQUAD PACKETS ====================
 _BRR_14_1 = "08FBA33B0522052002041B0222220007000C00010004000547E265AE1080779546762514110104076fa2e8770e748c3f6a68ed75000000ff08080500cacfa16d"
 _BRR_14_3 = "0107090a0b120f19202729"
 _BRR_14_7 = "1002"
 _BRR_14_11 = "0362625351"
 
 
-def _YASH_br_prefix(region="BD") -> str:
+def _RAUF_br_prefix(region="BD") -> str:
     reg = str(region or "BD").upper()
     if reg == "IND":
         return "0514"
@@ -1026,7 +1037,7 @@ def _YASH_br_prefix(region="BD") -> str:
     return "0515"
 
 
-def YASH_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") -> bytes:
+def RAUF_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD") -> bytes:
     """Create a BR Ranked squad room."""
     reg = str(region or "BD").upper()
     fields = {
@@ -1051,10 +1062,10 @@ def YASH_create_team(key: bytes, iv: bytes, game_version="1.132.21", region="BD"
                  {1: 29, 2: 204}, {1: 22, 2: 120}, {1: 14, 2: 175}, {1: 21}],
         }
     }
-    return create_packet(create_proto(fields).hex(), _YASH_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _RAUF_br_prefix(reg), key, iv)
 
 
-def YASH_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.132.21") -> bytes:
+def RAUF_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, region="BD", game_version="1.132.21") -> bytes:
     """BR Ranked - join match room packet."""
     reg = str(region or "BD").upper()
     fields = {
@@ -1072,17 +1083,17 @@ def YASH_join_match(account_id: int, group_id: str, key: bytes, iv: bytes, regio
             24: "https://dl-sg-production.freefiremobile.com/", 27: {1: 2, 2: 4}
         }
     }
-    return create_packet(create_proto(fields).hex(), _YASH_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _RAUF_br_prefix(reg), key, iv)
 
 
-def YASH_start_match(account_id: int, key: bytes, iv: bytes, region="BD") -> bytes:
+def RAUF_start_match(account_id: int, key: bytes, iv: bytes, region="BD") -> bytes:
     """BR Ranked - leader starts matchmaking."""
     reg = str(region or "BD").upper()
     fields = {1: 9, 2: {1: int(account_id), 7: {1: "IDC3", 2: 410, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _YASH_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _RAUF_br_prefix(reg), key, iv)
 
 
-def YASH_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
+def RAUF_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
     """BR Ranked - refresh squad state."""
     return create_packet(create_proto({1: 72, 2: {1: int(account_id)}}).hex(), "0515", key, iv)
 
@@ -1090,19 +1101,19 @@ def YASH_get_team(account_id: int, key: bytes, iv: bytes) -> bytes:
 def invite_player_in_team(target_uid: int, key: bytes, iv: bytes, region="BD") -> bytes:
     reg = str(region or "BD").upper()
     fields = {1: 2, 2: {1: int(target_uid), 3: {1: "IDC1", 2: 500, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _YASH_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _RAUF_br_prefix(reg), key, iv)
 
 
 def accept_team_invite(target_uid: int, group_id: str, key: bytes, iv: bytes, region="BD") -> bytes:
     reg = str(region or "BD").upper()
     fields = {1: 3, 2: {1: int(target_uid), 2: str(group_id), 3: {1: "IDC1", 2: 500, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _YASH_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _RAUF_br_prefix(reg), key, iv)
 
 
 def ready_for_game(uid: int, key: bytes, iv: bytes, region="BD") -> bytes:
     reg = str(region or "BD").upper()
     fields = {1: 5, 2: {1: int(uid), 2: 1, 3: {1: "IDC1", 2: 500, 3: reg}}}
-    return create_packet(create_proto(fields).hex(), _YASH_br_prefix(reg), key, iv)
+    return create_packet(create_proto(fields).hex(), _RAUF_br_prefix(reg), key, iv)
 
 
 def team_fresh(account_id: int, key: bytes, iv: bytes) -> bytes:
@@ -1111,7 +1122,7 @@ def team_fresh(account_id: int, key: bytes, iv: bytes) -> bytes:
 
 
 def start_match_team(account_id: int, key: bytes, iv: bytes, region="BD") -> bytes:
-    return YASH_start_match(account_id, key, iv, region)
+    return RAUF_start_match(account_id, key, iv, region)
 
 
 # ==================== BATTLE ROYALE START PACKET ====================
@@ -1531,137 +1542,137 @@ async def get_payload(access_token: str, open_id: str, platform: Any, version: s
     dev = _get_device_for_uid(str(uid_hint or open_id))
     rand_ip = dev.get("client_ip") or _mini_random_ip(reg)
     rand_ad_id = dev.get("unique_device_id") or f"Google|{uuid.uuid4()}"
-    YASH_PAYLOAD: Dict[int, Any] = {}
+    RAUF_PAYLOAD: Dict[int, Any] = {}
 
     if reg in ("IND", "IN"):
-        YASH_PAYLOAD[3] = server_time_str
-        YASH_PAYLOAD[4] = "free fire"
-        YASH_PAYLOAD[5] = 1
-        YASH_PAYLOAD[7] = "1.134.14"
-        YASH_PAYLOAD[8] = "Android OS 14 / API-34 (UP1A.231005.007/E156BXXS6AYD4)"
-        YASH_PAYLOAD[9] = "Handheld"
-        YASH_PAYLOAD[10] = "airtel"
-        YASH_PAYLOAD[11] = "CarrierDataNetwork"
-        YASH_PAYLOAD[12] = 2340
-        YASH_PAYLOAD[13] = 1080
-        YASH_PAYLOAD[14] = "295"
-        YASH_PAYLOAD[15] = "ARM64 FP ASIMD AES | 2200 | 8"
-        YASH_PAYLOAD[16] = 5586
-        YASH_PAYLOAD[17] = "Mali-G57 MC2"
-        YASH_PAYLOAD[18] = "OpenGL ES 3.2 v1.r38p1"
-        YASH_PAYLOAD[19] = rand_ad_id
-        YASH_PAYLOAD[20] = rand_ip
-        YASH_PAYLOAD[21] = "en"
-        YASH_PAYLOAD[22] = str(open_id)
-        YASH_PAYLOAD[23] = "4"
-        YASH_PAYLOAD[24] = "Handheld"
-        YASH_PAYLOAD[25] = "samsung SM-A155F"
-        YASH_PAYLOAD[26] = "IND"
-        YASH_PAYLOAD[29] = str(access_token)
-        YASH_PAYLOAD[30] = 1
-        YASH_PAYLOAD[41] = "airtel"
-        YASH_PAYLOAD[42] = "4G"
-        YASH_PAYLOAD[57] = "7428b253defc164018c604a1ebbfebdf"
-        YASH_PAYLOAD[60] = 108009
-        YASH_PAYLOAD[61] = 3859
-        YASH_PAYLOAD[62] = 5023
-        YASH_PAYLOAD[64] = 3987
-        YASH_PAYLOAD[65] = 108009
-        YASH_PAYLOAD[66] = 3987
-        YASH_PAYLOAD[67] = 108009
-        YASH_PAYLOAD[70] = 4
-        YASH_PAYLOAD[73] = 3
-        YASH_PAYLOAD[74] = "/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/lib/arm64"
-        YASH_PAYLOAD[76] = 3
-        YASH_PAYLOAD[77] = "dd9d4c174e0472d34b7fd34bd5924bc9|/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/base.apk"
-        YASH_PAYLOAD[78] = 3
-        YASH_PAYLOAD[79] = 2
-        YASH_PAYLOAD[81] = "64"
-        YASH_PAYLOAD[83] = "2019121269"
-        YASH_PAYLOAD[85] = 3
-        YASH_PAYLOAD[86] = "OpenGLES2"
-        YASH_PAYLOAD[87] = 8191
-        YASH_PAYLOAD[88] = 4
-        YASH_PAYLOAD[90] = "Coimbatore"
-        YASH_PAYLOAD[91] = "TN"
-        YASH_PAYLOAD[92] = 9570
-        YASH_PAYLOAD[93] = "android"
-        YASH_PAYLOAD[94] = "KqsHT54jON6bxITmlrRyOrXWBqKqZ4BoqPzT/mhtriAfRt2dt7gC8pnAJfj11alcEUA5sD8BshSYQhxXT9RFmU6YzcI1FKK4MwxJcF4+kvelPD1H"
-        YASH_PAYLOAD[95] = 111207
-        YASH_PAYLOAD[96] = '{"cur_rate":null,"support_etc2":false}'
-        YASH_PAYLOAD[97] = 1
-        YASH_PAYLOAD[99] = "4"
-        YASH_PAYLOAD[100] = "4"
-        YASH_PAYLOAD[104] = 11921
-        YASH_PAYLOAD[105] = 1
-        YASH_PAYLOAD[106] = "https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|dff941d41e6e3a9e76f05ed71fdc8d87"
-        YASH_PAYLOAD[107] = "1.6168622e0868ddbd"
+        RAUF_PAYLOAD[3] = server_time_str
+        RAUF_PAYLOAD[4] = "free fire"
+        RAUF_PAYLOAD[5] = 1
+        RAUF_PAYLOAD[7] = "1.134.14"
+        RAUF_PAYLOAD[8] = "Android OS 14 / API-34 (UP1A.231005.007/E156BXXS6AYD4)"
+        RAUF_PAYLOAD[9] = "Handheld"
+        RAUF_PAYLOAD[10] = "airtel"
+        RAUF_PAYLOAD[11] = "CarrierDataNetwork"
+        RAUF_PAYLOAD[12] = 2340
+        RAUF_PAYLOAD[13] = 1080
+        RAUF_PAYLOAD[14] = "295"
+        RAUF_PAYLOAD[15] = "ARM64 FP ASIMD AES | 2200 | 8"
+        RAUF_PAYLOAD[16] = 5586
+        RAUF_PAYLOAD[17] = "Mali-G57 MC2"
+        RAUF_PAYLOAD[18] = "OpenGL ES 3.2 v1.r38p1"
+        RAUF_PAYLOAD[19] = rand_ad_id
+        RAUF_PAYLOAD[20] = rand_ip
+        RAUF_PAYLOAD[21] = "en"
+        RAUF_PAYLOAD[22] = str(open_id)
+        RAUF_PAYLOAD[23] = "4"
+        RAUF_PAYLOAD[24] = "Handheld"
+        RAUF_PAYLOAD[25] = "samsung SM-A155F"
+        RAUF_PAYLOAD[26] = "IND"
+        RAUF_PAYLOAD[29] = str(access_token)
+        RAUF_PAYLOAD[30] = 1
+        RAUF_PAYLOAD[41] = "airtel"
+        RAUF_PAYLOAD[42] = "4G"
+        RAUF_PAYLOAD[57] = "7428b253defc164018c604a1ebbfebdf"
+        RAUF_PAYLOAD[60] = 108009
+        RAUF_PAYLOAD[61] = 3859
+        RAUF_PAYLOAD[62] = 5023
+        RAUF_PAYLOAD[64] = 3987
+        RAUF_PAYLOAD[65] = 108009
+        RAUF_PAYLOAD[66] = 3987
+        RAUF_PAYLOAD[67] = 108009
+        RAUF_PAYLOAD[70] = 4
+        RAUF_PAYLOAD[73] = 3
+        RAUF_PAYLOAD[74] = "/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/lib/arm64"
+        RAUF_PAYLOAD[76] = 3
+        RAUF_PAYLOAD[77] = "dd9d4c174e0472d34b7fd34bd5924bc9|/data/app/~~OlJmIW-Yzl-44x2WnJP4Nw==/com.garena.game.ffi-_eDk_pQQMiFk1YUeqwJBvQ==/base.apk"
+        RAUF_PAYLOAD[78] = 3
+        RAUF_PAYLOAD[79] = 2
+        RAUF_PAYLOAD[81] = "64"
+        RAUF_PAYLOAD[83] = "2019121269"
+        RAUF_PAYLOAD[85] = 3
+        RAUF_PAYLOAD[86] = "OpenGLES2"
+        RAUF_PAYLOAD[87] = 8191
+        RAUF_PAYLOAD[88] = 4
+        RAUF_PAYLOAD[90] = "Coimbatore"
+        RAUF_PAYLOAD[91] = "TN"
+        RAUF_PAYLOAD[92] = 9570
+        RAUF_PAYLOAD[93] = "android"
+        RAUF_PAYLOAD[94] = "KqsHT54jON6bxITmlrRyOrXWBqKqZ4BoqPzT/mhtriAfRt2dt7gC8pnAJfj11alcEUA5sD8BshSYQhxXT9RFmU6YzcI1FKK4MwxJcF4+kvelPD1H"
+        RAUF_PAYLOAD[95] = 111207
+        RAUF_PAYLOAD[96] = '{"cur_rate":null,"support_etc2":false}'
+        RAUF_PAYLOAD[97] = 1
+        RAUF_PAYLOAD[99] = "4"
+        RAUF_PAYLOAD[100] = "4"
+        RAUF_PAYLOAD[104] = 11921
+        RAUF_PAYLOAD[105] = 1
+        RAUF_PAYLOAD[106] = "https://dl-tata.freefireind.in/live/ABHotUpdates/|https://core-tata.freefireind.in/live/ABHotUpdates/|dff941d41e6e3a9e76f05ed71fdc8d87"
+        RAUF_PAYLOAD[107] = "1.6168622e0868ddbd"
     else:
-        YASH_PAYLOAD[3] = server_time_str
-        YASH_PAYLOAD[4] = "free fire"
-        YASH_PAYLOAD[5] = 1
-        YASH_PAYLOAD[7] = "1.132.21"
-        YASH_PAYLOAD[8] = "Android OS 15 / API-35 (HONORLGN-L42/9.0.0.226C636E10R2P2)"
-        YASH_PAYLOAD[9] = "Handheld"
-        YASH_PAYLOAD[10] = "airtel"
-        YASH_PAYLOAD[11] = "CarrierDataNetwork"
-        YASH_PAYLOAD[12] = 1610
-        YASH_PAYLOAD[13] = 720
-        YASH_PAYLOAD[14] = "272"
-        YASH_PAYLOAD[15] = "ARM64 FP ASIMD AES | 5606 | 8"
-        YASH_PAYLOAD[16] = 7659
-        YASH_PAYLOAD[17] = "Adreno (TM) 610"
-        YASH_PAYLOAD[18] = "OpenGL ES 3.2 V@0615.98 (GIT@0c393b63cf, I94e2bd5684, 1746191168) (Date:05/02/25)"
-        YASH_PAYLOAD[19] = rand_ad_id
-        YASH_PAYLOAD[20] = rand_ip
-        YASH_PAYLOAD[21] = "en"
-        YASH_PAYLOAD[22] = str(open_id)
-        YASH_PAYLOAD[23] = "8"
-        YASH_PAYLOAD[24] = "Handheld"
-        YASH_PAYLOAD[25] = "HONOR LGN-LX2"
-        YASH_PAYLOAD[26] = reg
-        YASH_PAYLOAD[29] = str(access_token)
-        YASH_PAYLOAD[30] = 1
-        YASH_PAYLOAD[41] = "airtel"
-        YASH_PAYLOAD[42] = "2G"
-        YASH_PAYLOAD[57] = "7428b253defc164018c604a1ebbfebdf"
-        YASH_PAYLOAD[60] = 105308
-        YASH_PAYLOAD[61] = 77339
-        YASH_PAYLOAD[62] = 2425
-        YASH_PAYLOAD[64] = 77467
-        YASH_PAYLOAD[65] = 105308
-        YASH_PAYLOAD[66] = 77467
-        YASH_PAYLOAD[67] = 105308
-        YASH_PAYLOAD[73] = 2
-        YASH_PAYLOAD[74] = "/data/app/~~vedwAbbHwtiShSYZg7WYSg==/com.dts.freefireth-wUl0d9zHDdl9ByuesHW2xQ==/lib/arm64"
-        YASH_PAYLOAD[76] = 1
-        YASH_PAYLOAD[77] = "b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~vedwAbbHwtiShSYZg7WYSg==/com.dts.freefireth-wUl0d9zHDdl9ByuesHW2xQ==/base.apk"
-        YASH_PAYLOAD[78] = 3
-        YASH_PAYLOAD[79] = 2
-        YASH_PAYLOAD[81] = "64"
-        YASH_PAYLOAD[83] = "2019121229"
-        YASH_PAYLOAD[85] = 3
-        YASH_PAYLOAD[86] = "OpenGLES2"
-        YASH_PAYLOAD[87] = 4095
-        YASH_PAYLOAD[88] = 8
-        YASH_PAYLOAD[90] = "Dhaka"
-        YASH_PAYLOAD[91] = "C"
-        YASH_PAYLOAD[92] = 8275
-        YASH_PAYLOAD[93] = "android"
-        YASH_PAYLOAD[94] = "KqsHTykz1XBsfccARJSxYfdKw6dK6AInm/WiC1b9HlKGY07MKTY1Ox4IlqPSh0HL7zhh8rOXQaA5iQO8RQnaFYqWqVMogItwQCHAtpYtwIyhWJzQ"
-        YASH_PAYLOAD[95] = 111207
-        YASH_PAYLOAD[96] = '{"cur_rate":[60,90,120],"support_etc2":false}'
-        YASH_PAYLOAD[97] = 1
-        YASH_PAYLOAD[99] = "4"
-        YASH_PAYLOAD[100] = "4"
-        YASH_PAYLOAD[102] = bytes.fromhex("4a00124f025c0f0231")
-        YASH_PAYLOAD[103] = 1
-        YASH_PAYLOAD[104] = 44246
-        YASH_PAYLOAD[105] = 1
-        YASH_PAYLOAD[106] = "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|ac2c27398b1d5d95a4b6b6e04fa94066"
-        YASH_PAYLOAD[107] = "1.7808b26c4b1c200c"
+        RAUF_PAYLOAD[3] = server_time_str
+        RAUF_PAYLOAD[4] = "free fire"
+        RAUF_PAYLOAD[5] = 1
+        RAUF_PAYLOAD[7] = "1.132.21"
+        RAUF_PAYLOAD[8] = "Android OS 15 / API-35 (HONORLGN-L42/9.0.0.226C636E10R2P2)"
+        RAUF_PAYLOAD[9] = "Handheld"
+        RAUF_PAYLOAD[10] = "airtel"
+        RAUF_PAYLOAD[11] = "CarrierDataNetwork"
+        RAUF_PAYLOAD[12] = 1610
+        RAUF_PAYLOAD[13] = 720
+        RAUF_PAYLOAD[14] = "272"
+        RAUF_PAYLOAD[15] = "ARM64 FP ASIMD AES | 5606 | 8"
+        RAUF_PAYLOAD[16] = 7659
+        RAUF_PAYLOAD[17] = "Adreno (TM) 610"
+        RAUF_PAYLOAD[18] = "OpenGL ES 3.2 V@0615.98 (GIT@0c393b63cf, I94e2bd5684, 1746191168) (Date:05/02/25)"
+        RAUF_PAYLOAD[19] = rand_ad_id
+        RAUF_PAYLOAD[20] = rand_ip
+        RAUF_PAYLOAD[21] = "en"
+        RAUF_PAYLOAD[22] = str(open_id)
+        RAUF_PAYLOAD[23] = "8"
+        RAUF_PAYLOAD[24] = "Handheld"
+        RAUF_PAYLOAD[25] = "HONOR LGN-LX2"
+        RAUF_PAYLOAD[26] = reg
+        RAUF_PAYLOAD[29] = str(access_token)
+        RAUF_PAYLOAD[30] = 1
+        RAUF_PAYLOAD[41] = "airtel"
+        RAUF_PAYLOAD[42] = "2G"
+        RAUF_PAYLOAD[57] = "7428b253defc164018c604a1ebbfebdf"
+        RAUF_PAYLOAD[60] = 105308
+        RAUF_PAYLOAD[61] = 77339
+        RAUF_PAYLOAD[62] = 2425
+        RAUF_PAYLOAD[64] = 77467
+        RAUF_PAYLOAD[65] = 105308
+        RAUF_PAYLOAD[66] = 77467
+        RAUF_PAYLOAD[67] = 105308
+        RAUF_PAYLOAD[73] = 2
+        RAUF_PAYLOAD[74] = "/data/app/~~vedwAbbHwtiShSYZg7WYSg==/com.dts.freefireth-wUl0d9zHDdl9ByuesHW2xQ==/lib/arm64"
+        RAUF_PAYLOAD[76] = 1
+        RAUF_PAYLOAD[77] = "b8e0cd5e295eee42f5860d3c86e483dd|/data/app/~~vedwAbbHwtiShSYZg7WYSg==/com.dts.freefireth-wUl0d9zHDdl9ByuesHW2xQ==/base.apk"
+        RAUF_PAYLOAD[78] = 3
+        RAUF_PAYLOAD[79] = 2
+        RAUF_PAYLOAD[81] = "64"
+        RAUF_PAYLOAD[83] = "2019121229"
+        RAUF_PAYLOAD[85] = 3
+        RAUF_PAYLOAD[86] = "OpenGLES2"
+        RAUF_PAYLOAD[87] = 4095
+        RAUF_PAYLOAD[88] = 8
+        RAUF_PAYLOAD[90] = "Dhaka"
+        RAUF_PAYLOAD[91] = "C"
+        RAUF_PAYLOAD[92] = 8275
+        RAUF_PAYLOAD[93] = "android"
+        RAUF_PAYLOAD[94] = "KqsHTykz1XBsfccARJSxYfdKw6dK6AInm/WiC1b9HlKGY07MKTY1Ox4IlqPSh0HL7zhh8rOXQaA5iQO8RQnaFYqWqVMogItwQCHAtpYtwIyhWJzQ"
+        RAUF_PAYLOAD[95] = 111207
+        RAUF_PAYLOAD[96] = '{"cur_rate":[60,90,120],"support_etc2":false}'
+        RAUF_PAYLOAD[97] = 1
+        RAUF_PAYLOAD[99] = "4"
+        RAUF_PAYLOAD[100] = "4"
+        RAUF_PAYLOAD[102] = bytes.fromhex("4a00124f025c0f0231")
+        RAUF_PAYLOAD[103] = 1
+        RAUF_PAYLOAD[104] = 44246
+        RAUF_PAYLOAD[105] = 1
+        RAUF_PAYLOAD[106] = "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|ac2c27398b1d5d95a4b6b6e04fa94066"
+        RAUF_PAYLOAD[107] = "1.7808b26c4b1c200c"
 
-    enc_payload = bytes.fromhex(encrypt_aes(create_proto(YASH_PAYLOAD).hex()))
+    enc_payload = bytes.fromhex(encrypt_aes(create_proto(RAUF_PAYLOAD).hex()))
     return enc_payload, enc_payload
 
 
@@ -2005,7 +2016,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
             await asyncio.sleep(TEAM_READY_DELAY)
 
             # Send YASH BR Ranked Create Team Packet
-            pkt = YASH_create_team(key, iv, region=region)
+            pkt = RAUF_create_team(key, iv, region=region)
             if not writer.is_closing():
                 writer.write(pkt)
                 await writer.drain()
@@ -2035,7 +2046,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                         await writer.drain()
                     await asyncio.sleep(1.0)
                     # Start BR Match
-                    sm = YASH_start_match(int(account_id), key, iv, region=region)
+                    sm = RAUF_start_match(int(account_id), key, iv, region=region)
                     if not writer.is_closing():
                         writer.write(sm)
                         await writer.drain()
@@ -2260,7 +2271,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "YASH", owner_username: Optional[str] = None, group_id: Optional[str] = None):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "RAUF", owner_username: Optional[str] = None, group_id: Optional[str] = None):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -2276,7 +2287,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
 
     def _prog(s: str):
         bot_state.create_progress.append(s)
-        bot_state.create_meta["stage_text"] = str(s)
+        bot_state.create_meta["stage_text"] = str(s); bot_state.create_meta["message"] = str(s)
         low = str(s).lower()
         if any(k in low for k in ("generated", "active guest", "account ", "saving", "token")):
             bot_state.create_meta["step"] = max(2, bot_state.create_meta.get("step", 2))
@@ -2291,9 +2302,9 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         bot_state.log(s, "info")
 
     try:
-        _prog(f"🚀 [YASH GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
+        _prog(f"🚀 [RAUF GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
         bot_state.create_meta["step"] = 2
-        bot_state.create_meta["stage_text"] = f"Generating accounts · 0 of {count}"
+        bot_state.create_meta["stage_text"] = f"Generating accounts · 0 of {count}"; bot_state.create_meta["message"] = bot_state.create_meta["stage_text"]
         loop = asyncio.get_running_loop()
 
         # Generate accounts via AccountGenerator in executor (Active mode: Level 2, 48 EXP)
@@ -2302,7 +2313,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             lambda: AccountGenerator.generate_batch(
                 count=count,
                 region=region,
-                prefix="YASH",
+                prefix="RAUF",
                 active_mode=True,
                 callback=_prog
             )
@@ -2315,7 +2326,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
 
         bot_state.create_meta["done"] = len(accounts)
         bot_state.create_meta["step"] = 3
-        bot_state.create_meta["stage_text"] = f"Preparing group for clan {clan_id}..."
+        bot_state.create_meta["stage_text"] = f"Preparing group for clan {clan_id}..."; bot_state.create_meta["message"] = bot_state.create_meta["stage_text"]
 
         # Save to team file
         team_accounts = [
@@ -2334,7 +2345,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             }
             for a in accounts
         ]
-        gid = save_team_file(clan_id, region, team_accounts, group_id=group_id)
+        gid = save_team_file(clan_id, region, team_accounts, group_id=group_id, owner_username=owner_username)
         _prog(f"📦 [TEAM SAVED] Created Group {gid} ({len(accounts)} bots)")
 
         # Pre-seed session cache with active tokens and real session keys (only when JWT exists)
@@ -2363,7 +2374,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "uid": uid_s,
                 "password": str(a["password"]),
                 "account_id": str(a.get("account_id") or uid_s),
-                "nickname": str(a.get("name") or a.get("nickname") or f"YASH {uid_s[-4:]}"),
+                "nickname": str(a.get("name") or a.get("nickname") or f"RAUF {uid_s[-4:]}"),
                 "region": region,
                 "level": int(a.get("level", 2) or 2),
                 "exp": int(a.get("exp", 48) or 48),
@@ -2396,7 +2407,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             acc_id_s = str(a.get("account_id") or uid_s)
             bot_state.register_account(
                 uid=acc_id_s,
-                nickname=str(a.get("name") or a.get("nickname") or f"YASH L{uid_s[-4:]}"),
+                nickname=str(a.get("name") or a.get("nickname") or f"RAUF {uid_s[-4:]}"),
                 region=region,
                 level=int(a.get("level", 2) or 2),
                 exp=int(a.get("exp", 48) or 48),
@@ -2416,8 +2427,8 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             _prog(f"   ✓ Bot worker {i+1}/{len(accounts)} active (UID: {a['uid']})")
             await asyncio.sleep(0.2)
 
-        bot_state.create_meta["stage_text"] = f"Group ready · {len(accounts)}/{count} bots live!"
-        _prog(f"🎉 All {len(accounts)} YASH BR Rank Glory bots active & matchmaking!")
+        bot_state.create_meta["stage_text"] = f"Group ready · {len(accounts)}/{count} bots live!"; bot_state.create_meta["message"] = bot_state.create_meta["stage_text"]
+        _prog(f"🎉 All {len(accounts)} RAUF Guild Glory bots active & matchmaking!")
         return accounts
 
     except Exception as e:
@@ -2434,7 +2445,7 @@ async def serve_index(request):
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>YASH CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>RAUF GUILD GLORY CONTROL CENTER</h1><p>index.html not found</p>", content_type="text/html")
 
 
 async def serve_dashboard(request):
@@ -2442,7 +2453,7 @@ async def serve_dashboard(request):
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>YASH GLORY DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>RAUF GUILD GLORY DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
 
 
 async def serve_login(request):
@@ -2450,7 +2461,7 @@ async def serve_login(request):
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>YASH GLORY LOGIN</h1><p>login.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>RAUF GUILD GLORY LOGIN</h1><p>login.html not found</p>", content_type="text/html")
 
 
 async def serve_admin(request):
@@ -2458,11 +2469,11 @@ async def serve_admin(request):
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>YASH GLORY ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>RAUF GUILD GLORY ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
 
 
 async def api_ping(request):
-    return aiohttp.web.json_response({"pong": True, "app": "YASH BR RANK GLORY", "version": "OB55"})
+    return aiohttp.web.json_response({"pong": True, "app": "RAUF GUILD GLORY", "version": "OB55"})
 
 
 async def api_stats(request):
@@ -2557,27 +2568,61 @@ async def api_progress(request):
 
 
 async def api_logs_clear(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     bot_state.logs = []
     return aiohttp.web.json_response({"ok": True})
 
 
 async def api_create_team(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
         body = await request.json()
-        region = str(body.get("region", "BD")).upper()
-        clan_id = str(body.get("clan_id", "")).strip() or "3101807266"
+        region = str(body.get("region", "BD")).upper().strip()
+        clan_id = str(body.get("clan_id", "")).strip()
         count = int(body.get("count", 4))
+        if not clan_id:
+            return aiohttp.web.json_response({"ok": False, "error": "Guild/Clan ID required"})
+        if not clan_id.isdigit():
+            return aiohttp.web.json_response({"ok": False, "error": "Invalid Clan ID (numbers only)"})
+        if len(clan_id) < 5 or len(clan_id) > 15:
+            return aiohttp.web.json_response({"ok": False, "error": "Invalid Clan ID length"})
+        allowed_regions = {"BD","IND","PK","SG","ID","BR","RU","US","TH","VN","ME","EU","TW","NA"}
+        if region not in allowed_regions:
+            region = "BD"
         if bot_state.creating:
             return aiohttp.web.json_response({"ok": False, "error": "Creation already in progress"})
         count = max(1, min(4, count))
-        asyncio.create_task(create_four_accounts(region, clan_id, count, "YASH"))
-        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} YASH bots for {region}..."})
+
+        # credit check for normal users (admin exempt)
+        if not s.get("is_admin"):
+            users = load_users()
+            u = users.get(s.get("username"), {})
+            credits = int(u.get("credits", 0))
+            if credits < count:
+                return aiohttp.web.json_response({"ok": False, "error": f"Insufficient credits (Need {count}, Have {credits})"})
+            u["credits"] = credits - count
+            u.setdefault("guilds", []).append({
+                "guild_id": clan_id, "clan_id": clan_id, "count": count,
+                "region": region, "at": time.time(), "source": "create_team"
+            })
+            users[s["username"]] = u
+            save_users(users)
+
+        asyncio.create_task(create_four_accounts(region, clan_id, count, "RAUF", owner_username=s.get("username")))
+        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} bots for clan {clan_id} ({region})..."})
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
 
 async def api_account_add(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"status": "error", "error": "Not logged in"})
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
         pwd = str(body.get("password", "")).strip()
@@ -2592,6 +2637,9 @@ async def api_account_add(request):
 
 async def api_account_delete(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"status": "error", "error": "Not logged in"})
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
         auth_uid = str(body.get("auth_uid", "")).strip()
@@ -2614,6 +2662,9 @@ async def api_account_delete(request):
 
 async def api_account_refresh(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"status": "error", "error": "Not logged in"})
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
         asyncio.create_task(br_engine.refresh_account_profile(bot_state._resolve_uid(uid)))
@@ -2624,6 +2675,9 @@ async def api_account_refresh(request):
 
 async def api_account_pause(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"status": "error", "error": "Not logged in"})
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
         new_state = bot_state.toggle_pause(uid)
@@ -2634,6 +2688,9 @@ async def api_account_pause(request):
 
 async def api_account_pause_all(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"status": "error", "error": "Not logged in"})
         accs = list(bot_state.accounts.keys())
         all_paused = all(bot_state.is_paused(u) for u in accs) if accs else False
         new_state = not all_paused
@@ -2646,58 +2703,61 @@ async def api_account_pause_all(request):
 
 async def api_account_restart(request):
     try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"status": "error", "error": "Not logged in"})
         body = await request.json()
         uid = str(body.get("uid", "")).strip()
         if not uid:
-            return aiohttp.web.json_response({"ok": False, "error": "UID required"})
-        resolved_key = bot_state._resolve_uid(uid)
-        alt_auth = bot_state.game_to_auth_id.get(resolved_key) or uid
-        for k in {uid, resolved_key, alt_auth}:
-            if k in bot_state.account_workers:
+            return aiohttp.web.json_response({"status": "error", "error": "uid required"})
+        auid = bot_state._resolve_auth_uid(uid) or uid
+        gid  = bot_state.auth_to_game_id.get(auid, auid)
+
+        # Cancel existing worker
+        for k in set([uid, auid, gid]):
+            if k and k in bot_state.account_workers:
                 try:
                     bot_state.account_workers[k].cancel()
                 except Exception:
                     pass
                 bot_state.account_workers.pop(k, None)
 
+        bot_state.update_status(uid, "CONNECTING", 0)
+
+        # Find password from team files
         pwd = ""
-        reg = None
-        clan = None
-        gid = "default"
-        launch_uid = alt_auth
-        for a in load_accounts():
-            if str(a.get("uid")) in (uid, alt_auth) or str(a.get("account_id")) in (uid, resolved_key):
-                pwd = a.get("password", "")
-                launch_uid = str(a.get("uid") or launch_uid)
-                break
-        if not pwd:
-            for t in load_all_team_files():
-                for a in t.get("accounts", []):
-                    if str(a.get("uid")) in (uid, alt_auth) or str(a.get("account_id")) in (uid, resolved_key):
-                        pwd = str(a.get("password", ""))
-                        reg = t.get("region")
-                        clan = t.get("clan_id")
-                        gid = str(t.get("group_id") or t.get("clan_id") or "default")
-                        launch_uid = str(a.get("uid") or launch_uid)
-                        break
-                if pwd:
+        region = "BD"
+        clan_id = ""
+        group_id = ""
+        for t in load_all_team_files():
+            for a in t.get("accounts", []):
+                if str(a.get("uid","")) == auid or str(a.get("account_id","")) == auid:
+                    pwd = a.get("password", "")
+                    region  = t.get("region", "BD")
+                    clan_id = str(t.get("clan_id",""))
+                    group_id = str(t.get("group_id",""))
                     break
+            if pwd:
+                break
+
         if not pwd:
-            cred = bot_state.account_credentials.get(uid) or bot_state.account_credentials.get(resolved_key) or {}
+            # Try from account credentials
+            cred = bot_state.account_credentials.get(auid) or bot_state.account_credentials.get(gid) or {}
             pwd = str(cred.get("auth_password") or cred.get("password") or "")
-            launch_uid = str(cred.get("auth_uid") or cred.get("uid") or launch_uid)
-            reg = reg or cred.get("region")
-        if pwd:
-            task = asyncio.create_task(br_engine.account_loop_guest(
-                launch_uid, pwd, region_override=reg, clan_override=clan, group_id=gid
-            ))
-            bot_state.account_workers[launch_uid] = task
-            bot_state.update_status(resolved_key, "CONNECTING", 0)
-            bot_state.log(f"🔄 Restarted bot worker for UID {launch_uid}", "info")
-            return aiohttp.web.json_response({"ok": True, "message": f"Worker restarted for {launch_uid}"})
-        return aiohttp.web.json_response({"ok": False, "error": "Account not found"})
+            region = str(cred.get("region") or region)
+            clan_id = str(cred.get("clan_id") or clan_id)
+
+        if not pwd:
+            return aiohttp.web.json_response({"status": "error", "error": "Password not found for this account"})
+
+        task = asyncio.create_task(
+            account_loop_guest(auid, pwd, region_override=region, clan_override=clan_id or None, group_id=group_id)
+        )
+        bot_state.account_workers[auid] = task
+        bot_state.log(f"🔄 Manual restart requested for {uid}", "warning")
+        return aiohttp.web.json_response({"status": "ok", "uid": uid})
     except Exception as e:
-        return aiohttp.web.json_response({"ok": False, "error": str(e)})
+        return aiohttp.web.json_response({"status": "error", "error": str(e)})
 
 
 # User Auth APIs
@@ -2749,13 +2809,22 @@ async def api_me(request):
     s = _current_user(request)
     if not s:
         return aiohttp.web.json_response({"ok": False, "error": "Not authenticated"})
+    # admin session (panel admin, not a normal user)
+    if s.get("is_admin") and s.get("username") == "__admin__":
+        return aiohttp.web.json_response({
+            "ok": True,
+            "username": "admin",
+            "is_admin": True,
+            "credits": 999999,
+            "guilds": [],
+        })
     users = load_users()
     user_rec = users.get(s["username"], {})
     return aiohttp.web.json_response({
         "ok": True,
         "username": s["username"],
-        "is_admin": s.get("is_admin", False),
-        "credits": user_rec.get("credits", 0),
+        "is_admin": bool(s.get("is_admin", False) or user_rec.get("is_admin", False)),
+        "credits": int(user_rec.get("credits", 0)),
         "guilds": user_rec.get("guilds", []),
     })
 
@@ -2785,15 +2854,29 @@ async def api_start_guild(request):
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
     guild_id = str(body.get("clan_id") or body.get("guild_id", "")).strip()
-    count = int(body.get("count", 4))
-    region = str(body.get("region", "BD")).upper()
+    try:
+        count = int(body.get("count", 4))
+    except Exception:
+        count = 4
+    count = max(1, min(4, count))
+    region = str(body.get("region", "BD")).upper().strip()
+    allowed_regions = {"BD","IND","PK","SG","ID","BR","RU","US","TH","VN","ME","EU","TW","NA"}
+    if region not in allowed_regions:
+        region = "BD"
     if not guild_id:
         return aiohttp.web.json_response({"ok": False, "error": "Guild / Clan ID is required"})
+    if not guild_id.isdigit() or len(guild_id) < 5 or len(guild_id) > 15:
+        return aiohttp.web.json_response({"ok": False, "error": "Invalid Clan ID. Numbers only (5-15 digits)."})
+    if bot_state.creating:
+        return aiohttp.web.json_response({"ok": False, "error": "Ek creation already chal rahi hai. Thodi der baad try karo."})
     users = load_users()
     u = users.get(s["username"])
-    if not u or u.get("credits", 0) < count:
-        return aiohttp.web.json_response({"ok": False, "error": f"Insufficient credits (Need {count}, Have {u.get('credits', 0)})"})
-    u["credits"] -= count
+    if not u:
+        return aiohttp.web.json_response({"ok": False, "error": "User not found"})
+    have = int(u.get("credits", 0))
+    if have < count:
+        return aiohttp.web.json_response({"ok": False, "error": f"Insufficient credits (Need {count}, Have {have})"})
+    u["credits"] = have - count
     u.setdefault("guilds", []).append({
         "guild_id": guild_id,
         "clan_id": guild_id,
@@ -2802,18 +2885,37 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "YASH", owner_username=s["username"]))
+    asyncio.create_task(create_four_accounts(region, guild_id, count, "RAUF", owner_username=s["username"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
 async def api_teams(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in", "teams": []})
     teams = load_all_team_files()
     hist = _load_clan_history()
     now = time.time()
     enriched = []
     stale_clans = set()
+    is_admin = bool(s.get("is_admin"))
+    username = str(s.get("username") or "")
     for t in teams:
+        owner = str(t.get("owner_username") or "")
+        if (not is_admin) and owner and owner != username:
+            continue
         t_copy = dict(t)
+        # never expose raw passwords/tokens in team listing
+        safe_accounts = []
+        for a in (t.get("accounts") or []):
+            if isinstance(a, dict):
+                sa = dict(a)
+                sa.pop("password", None)
+                sa.pop("jwt_token", None)
+                sa.pop("token", None)
+                sa.pop("access_token", None)
+                safe_accounts.append(sa)
+        t_copy["accounts"] = safe_accounts
         cid = str(t.get("clan_id") or "")
         reg = str(t.get("region") or "BD").upper()
         cached_c = _clan_info_cache.get(cid)
@@ -2853,7 +2955,7 @@ async def api_teams(request):
             bots_live.append({
                 "uid": str(live.get("uid") or gid),
                 "auth_uid": auid,
-                "nickname": live.get("nickname") or a.get("nickname") or f"NIRIX{auid[-4:]}",
+                "nickname": live.get("nickname") or a.get("nickname") or f"RAUF{auid[-4:]}",
                 "status": st,
                 "is_paused": paused,
                 "active_matches": am,
@@ -2913,6 +3015,9 @@ async def api_teams(request):
 
 
 async def api_team_delete(request):
+    s = _current_user(request)
+    if not s:
+        return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
     gid = str(body.get("group_id") or body.get("clan_id") or "").strip()
     if not gid:
@@ -2981,6 +3086,7 @@ async def api_squad_info(request):
     clan_id = str(request.rel_url.query.get("clan_id", "")).strip()
     if not clan_id:
         return aiohttp.web.json_response({"ok": False, "error": "clan_id is required"})
+    is_admin = bool(s.get("is_admin"))
     bots = []
     token_cache = _load_token_cache()
     for t in load_all_team_files():
@@ -2991,16 +3097,20 @@ async def api_squad_info(request):
             account_id = str(a.get("account_id", "")).strip()
             acc_info = bot_state.get_account(auth_uid) or bot_state.get_account(account_id)
             token = acc_info.get("token") or (token_cache.get(auth_uid) or {}).get("token") or ""
-            nickname = acc_info.get("nickname") or a.get("nickname") or f"NOEIX{auth_uid[-4:]}"
-            bots.append({
+            nickname = acc_info.get("nickname") or a.get("nickname") or f"RAUF{auth_uid[-4:]}"
+            item = {
                 "nickname": nickname,
                 "account_id": account_id or auth_uid,
                 "auth_uid": auth_uid,
-                "password": str(a.get("password", "")),
-                "token": token,
                 "level": int(acc_info.get("level") or a.get("level") or 2),
                 "region": str(acc_info.get("region") or t.get("region") or "BD"),
-            })
+                "status": str(acc_info.get("status") or "CONNECTING"),
+            }
+            # sensitive fields only for admin
+            if is_admin:
+                item["password"] = str(a.get("password", ""))
+                item["token"] = token
+            bots.append(item)
     return aiohttp.web.json_response({"ok": True, "clan_id": clan_id, "bots": bots})
 
 
@@ -3256,13 +3366,20 @@ async def api_admin_login(request):
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
 
+async def api_admin_me(request):
+    s = _current_user(request)
+    if not s or not s.get("is_admin"):
+        return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
+    return aiohttp.web.json_response({"ok": True, "is_admin": True})
+
+
 async def api_admin_create_coupon(request):
     s = _current_user(request)
     if not s or not s.get("is_admin"):
         return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"})
     body = await request.json()
     credits = int(body.get("credits", 1))
-    code = "YASH-" + secrets.token_hex(4).upper()
+    code = "RAUF-" + secrets.token_hex(4).upper()
     coupons = load_coupons()
     coupons[code] = {"credits": credits, "created": time.time(), "used_by": None}
     save_coupons(coupons)
@@ -3422,6 +3539,7 @@ def create_web_app() -> aiohttp.web.Application:
 
     # Admin APIs
     app.router.add_post("/api/admin/login", api_admin_login)
+    app.router.add_get("/api/admin/me", api_admin_me)
     app.router.add_post("/api/admin/coupon/create", api_admin_create_coupon)
     app.router.add_get("/api/admin/coupons", api_admin_coupons)
     app.router.add_get("/api/admin/users", api_admin_users)
@@ -3469,7 +3587,7 @@ async def _load_and_start_existing_bots() -> int:
                         "uid": uid,
                         "password": pwd,
                         "account_id": str(a.get("account_id") or uid),
-                        "nickname": str(a.get("nickname") or f"YASH {uid[-4:]}"),
+                        "nickname": str(a.get("nickname") or f"RAUF {uid[-4:]}"),
                         "region": reg,
                         "level": int(a.get("level", 2) or 2),
                         "exp": int(a.get("exp", 48) or 48),
@@ -3679,7 +3797,7 @@ _MINI_FIELD_22 = bytes.fromhex(
 
 def _mini_make_name():
     d = "".join(random.choice(string.digits) for _ in range(6))
-    return "YASH" + d[:6]
+    return "RAUF" + d[:6]
 
 
 def _mini_gen_password():
@@ -3845,9 +3963,9 @@ def _mini_build_major_login(open_id, access_token, region="BD", client_ver=None)
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     rand_ip = _mini_random_ip(reg)
     rand_ad_id = f"Google|{uuid.uuid4()}"
-    YASH_PAYLOAD = {}
+    RAUF_PAYLOAD = {}
     if reg in ("IND", "IN"):
-        YASH_PAYLOAD.update({
+        RAUF_PAYLOAD.update({
             3: ts, 4: "free fire", 5: 1, 7: client_ver or "1.134.14",
             8: "Android OS 14 / API-34 (UP1A.231005.007/E156BXXS6AYD4)",
             9: "Handheld", 10: "airtel", 11: "CarrierDataNetwork",
@@ -3870,7 +3988,7 @@ def _mini_build_major_login(open_id, access_token, region="BD", client_ver=None)
             107: "1.6168622e0868ddbd",
         })
     else:
-        YASH_PAYLOAD.update({
+        RAUF_PAYLOAD.update({
             3: ts, 4: "free fire", 5: 1, 7: client_ver or "1.132.21",
             8: "Android OS 15 / API-35 (HONORLGN-L42/9.0.0.226C636E10R2P2)",
             9: "Handheld", 10: "airtel", 11: "CarrierDataNetwork",
@@ -3893,7 +4011,7 @@ def _mini_build_major_login(open_id, access_token, region="BD", client_ver=None)
             106: "https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|ac2c27398b1d5d95a4b6b6e04fa94066",
             107: "1.7808b26c4b1c200c",
         })
-    p = _mini_build_proto(YASH_PAYLOAD)
+    p = _mini_build_proto(RAUF_PAYLOAD)
     try:
         return bytes.fromhex(encrypt_aes(p.hex())), rand_ip
     except Exception:
@@ -4406,7 +4524,7 @@ async def main():
                 (a["uid"], a["password"], a.get("region", "BD"),
                  a.get("clan_id") if str(a["uid"]) in failed_join_uids else None,
                  str(a.get("account_id") or a["uid"]),
-                 str(a.get("name") or f"YASH-{str(a['uid'])[-4:]}"))
+                 str(a.get("name") or f"RAUF-{str(a['uid'])[-4:]}"))
                 for a in created_accounts
             ]
 

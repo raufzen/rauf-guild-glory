@@ -332,7 +332,7 @@ public class MainActivity extends AppCompatActivity {
     private void showAbout() {
         new AlertDialog.Builder(this)
                 .setTitle("RAUF GUILD GLORY")
-                .setMessage("Guild Glory Control Panel\nVersion 2.2\n\nPanel phone ke andar hi chalta hai (Termux-style).\nOpen karte hi auto start ho jaata hai.\n\nDeveloped by RAUFZEN\nhttps://raufzen.github.io")
+                .setMessage("Guild Glory Control Panel\nVersion 2.3\n\nPanel phone ke andar hi chalta hai (Termux-style).\nOpen karte hi auto start ho jaata hai.\n\nDeveloped by RAUFZEN\nhttps://raufzen.github.io")
                 .setPositiveButton("OK", null)
                 .show();
     }
