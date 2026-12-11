@@ -3,5 +3,6 @@
     <string name="app_name">RAUF GUILD GLORY</string>
     <string name="server_url">Server URL</string>
     <string name="reload">Reload</string>
+    <string name="console">Console</string>
     <string name="about">About</string>
 </resources>

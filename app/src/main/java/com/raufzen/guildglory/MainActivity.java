@@ -58,7 +58,10 @@ public class MainActivity extends AppCompatActivity {
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.action_reload) {
+            if (item.getItemId() == R.id.action_console) {
+                showConsole();
+                return true;
+            } else if (item.getItemId() == R.id.action_reload) {
                 int port = readPort();
                 if (port > 0) {
                     loadLocal(port);
@@ -289,10 +292,47 @@ public class MainActivity extends AppCompatActivity {
         errorView.setVisibility(View.VISIBLE);
     }
 
+    private void showConsole() {
+        int port = readPort();
+        String status = port > 0
+                ? "Panel: http://127.0.0.1:" + port + "/  (running)"
+                : "Panel: starting / stopped";
+        String text = status + "\n──────────────\n" + readLogFull();
+        android.widget.TextView view = new android.widget.TextView(this);
+        view.setText(text);
+        view.setTextSize(10f);
+        view.setTypeface(android.graphics.Typeface.MONOSPACE);
+        view.setTextColor(0xFFB9F6C5);
+        view.setBackgroundColor(0xFF04140A);
+        view.setPadding(28, 24, 28, 24);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setBackgroundColor(0xFF04140A);
+        scroll.addView(view);
+        new AlertDialog.Builder(this)
+                .setTitle("Console — panel.log")
+                .setView(scroll)
+                .setPositiveButton("Refresh", (d, w) -> showConsole())
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private String readLogFull() {
+        try (InputStream in = new FileInputStream(new File(dataDir(), "panel.log"))) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            String text = out.toString();
+            return text.length() > 6000 ? text.substring(text.length() - 6000) : text;
+        } catch (Exception e) {
+            return "panel.log not found";
+        }
+    }
+
     private void showAbout() {
         new AlertDialog.Builder(this)
                 .setTitle("RAUF GUILD GLORY")
-                .setMessage("Guild Glory Control Panel\nVersion 2.0\n\nPanel phone ke andar hi chalta hai (Termux-style).\nOpen karte hi auto start ho jaata hai.\n\nDeveloped by RAUFZEN\nhttps://raufzen.github.io")
+                .setMessage("Guild Glory Control Panel\nVersion 2.1\n\nPanel phone ke andar hi chalta hai (Termux-style).\nOpen karte hi auto start ho jaata hai.\n\nDeveloped by RAUFZEN\nhttps://raufzen.github.io")
                 .setPositiveButton("OK", null)
                 .show();
     }
