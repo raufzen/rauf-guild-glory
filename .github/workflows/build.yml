@@ -1,0 +1,55 @@
+name: Build RAUF GUILD GLORY APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/RAUF-GUILD-GLORY-v1.0.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAUF-GUILD-GLORY-APK
+          path: out/RAUF-GUILD-GLORY-v1.0.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: RAUF GUILD GLORY v1.0.${{ github.run_number }}
+          body: |
+            **RAUF GUILD GLORY** — Guild Glory Control Panel app
+            Developed by RAUFZEN • https://raufzen.github.io
+
+            Install: download the APK below → allow install from unknown sources → open.
+          files: out/RAUF-GUILD-GLORY-v1.0.apk
+          generate_release_notes: true

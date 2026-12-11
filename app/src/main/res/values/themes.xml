@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.GuildGlory" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/brand_dark</item>
+        <item name="android:navigationBarColor">@color/brand_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="colorPrimary">@color/brand_green</item>
+        <item name="colorSecondary">@color/brand_green</item>
+    </style>
+
+    <style name="Theme.GuildGlory.Splash" parent="Theme.GuildGlory">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>

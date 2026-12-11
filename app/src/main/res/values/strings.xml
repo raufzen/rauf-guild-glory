@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RAUF GUILD GLORY</string>
+    <string name="server_url">Server URL</string>
+    <string name="reload">Reload</string>
+    <string name="about">About</string>
+</resources>
