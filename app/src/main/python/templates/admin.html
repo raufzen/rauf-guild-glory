@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAUF GUILD GLORY — Admin</title>
+<style>
+:root{--g:#22c55e;--g2:#16a34a;--bg:#04140a;--card:#0a2413;--card2:#071c0f;--line:#1d4d2c;--mt:#9ccc9f;--err:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:30px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(4,20,10,.96);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:15px;letter-spacing:.03em}
+.logo span{color:var(--g)}
+.grow{flex:1}
+.pill{background:#06190d;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;color:var(--mt)}
+.pill b{color:var(--g)}
+.btn{padding:11px 14px;border:0;border-radius:11px;background:linear-gradient(180deg,var(--g),var(--g2));color:#03130a;font-weight:800;font-size:14px}
+.btn.sec{background:#06190d;border:1px solid var(--line);color:var(--g)}
+.btn.sm{padding:8px 11px;font-size:12px;border-radius:9px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{white-space:nowrap;background:#06190d;border:1px solid var(--line);color:var(--mt);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+.nav button.on{background:var(--g);color:#03130a;border-color:var(--g)}
+.wrap{padding:14px;max-width:820px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px}
+.stat .l{font-size:11px;color:var(--mt);letter-spacing:.06em;text-transform:uppercase}
+.stat .v{font-size:23px;font-weight:800;margin-top:4px;color:var(--g)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card h3{margin:0 0 10px;font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:#c7f5d3}
+label{display:block;font-size:12px;color:var(--mt);margin:8px 0 5px}
+input,select{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#06190d;color:#fff;font-size:14px;outline:none}
+input:focus{border-color:var(--g)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{margin-top:10px;font-size:13px;color:var(--mt);min-height:16px;white-space:pre-wrap}
+.msg.err{color:var(--err)} .msg.ok{color:var(--g)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #143522}
+th{color:var(--mt);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+td b{color:var(--g)}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#fde68a;word-break:break-all}
+.hide{display:none!important}
+.mut{color:var(--mt);font-size:12px}
+.login-card{max-width:400px;margin:14vh auto 0}
+.hist{padding:10px 0;border-bottom:1px solid #143522;font-size:13px}
+.hist:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">RAUF <span>GUILD GLORY</span> · ADMIN</div>
+  <div class="grow"></div>
+  <a class="btn sec sm" href="/dashboard" id="dashLink" style="text-decoration:none;display:none">Dashboard</a>
+  <button class="btn sec sm" id="logoutBtn" onclick="logout()" style="display:none">Logout</button>
+</div>
+
+<!-- LOGIN -->
+<div id="loginView" class="wrap">
+  <div class="card login-card">
+    <h3>Admin Login</h3>
+    <label>Admin password</label>
+    <input id="adminPw" type="password" placeholder="Admin password">
+    <button class="btn" style="width:100%;margin-top:12px" onclick="adminLogin()">LOGIN</button>
+    <div class="msg" id="loginMsg"></div>
+    <div class="mut" style="margin-top:12px">Default password: <b style="color:#fff">YASH</b> (Console se change kar sakte ho).</div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="panelView" class="hide">
+  <div class="nav" id="nav">
+    <button class="on" data-tab="overview">Overview</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="coupons">Coupons</button>
+    <button data-tab="notices">Notices</button>
+    <button data-tab="history">History</button>
+  </div>
+
+  <div class="wrap">
+    <section id="tab-overview">
+      <div class="grid">
+        <div class="stat"><div class="l">Total Users</div><div class="v" id="a-users">0</div></div>
+        <div class="stat"><div class="l">Total Credits</div><div class="v" id="a-credits">0</div></div>
+        <div class="stat"><div class="l">Coupons</div><div class="v" id="a-coupons">0</div></div>
+        <div class="stat"><div class="l">Coupon Credits</div><div class="v" id="a-couponcredits">0</div></div>
+        <div class="stat"><div class="l">Total Glory</div><div class="v" id="a-glory">0</div></div>
+        <div class="stat"><div class="l">Total Matches</div><div class="v" id="a-matches">0</div></div>
+      </div>
+      <div class="card">
+        <h3>Live Console</h3>
+        <div class="mut" id="liveInfo">–</div>
+      </div>
+    </section>
+
+    <section id="tab-users" class="hide">
+      <div class="card">
+        <div class="row"><div class="grow"><h3 style="margin:0">Users</h3></div><button class="btn sec sm" onclick="loadUsers()">Refresh</button></div>
+        <div class="card" style="background:var(--card2)">
+          <h3 style="margin:0 0 8px">Add Credits</h3>
+          <div class="row">
+            <input id="creditUser" placeholder="username" style="flex:1;min-width:120px">
+            <input id="creditAmt" type="number" placeholder="credits" style="width:110px">
+            <button class="btn" onclick="addCredits()">Add</button>
+          </div>
+          <div class="msg" id="creditMsg"></div>
+        </div>
+        <div id="usersTable"></div>
+      </div>
+    </section>
+
+    <section id="tab-coupons" class="hide">
+      <div class="card">
+        <h3>Create Coupon</h3>
+        <div class="row">
+          <input id="couponCredits" type="number" value="10" placeholder="credits" style="width:130px">
+          <button class="btn" onclick="createCoupon()">Generate</button>
+          <button class="btn sec sm" onclick="loadCoupons()">Refresh</button>
+        </div>
+        <div class="msg" id="couponMsg"></div>
+        <div id="couponList"></div>
+      </div>
+    </section>
+
+    <section id="tab-notices" class="hide">
+      <div class="card">
+        <h3>Create Notice</h3>
+        <label>Title</label>
+        <input id="noticeTitle" placeholder="e.g. Maintenance">
+        <label>Message</label>
+        <input id="noticeMsgInput" placeholder="Notice text">
+        <button class="btn" style="width:100%;margin-top:12px" onclick="createNotice()">PUBLISH NOTICE</button>
+        <div class="msg" id="noticeMsg"></div>
+      </div>
+      <div class="card">
+        <div class="row"><div class="grow"><h3 style="margin:0">Active Notices</h3></div><button class="btn sec sm" onclick="loadNotices()">Refresh</button></div>
+        <div id="noticeList"></div>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hide">
+      <div class="card">
+        <div class="row"><div class="grow"><h3 style="margin:0">Guild History</h3></div><button class="btn sec sm" onclick="loadHistory()">Refresh</button></div>
+        <div id="historyList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function getJSON(p){const r=await fetch(p,{credentials:'same-origin'});return r.json();}
+async function postJSON(p,b){const r=await fetch(p,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});return r.json();}
+function fmtNum(n){n=Number(n||0);return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':String(n);}
+
+let activeTab='overview';
+function showPanel(){
+  $('loginView').classList.add('hide');
+  $('panelView').classList.remove('hide');
+  $('logoutBtn').style.display='';
+  $('dashLink').style.display='';
+  loadStats(); loadUsers(); loadCoupons(); loadNotices(); loadHistory();
+}
+function switchTab(t){
+  activeTab=t;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['overview','users','coupons','notices','history'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+  if(t==='overview') loadStats();
+  if(t==='users') loadUsers();
+  if(t==='coupons') loadCoupons();
+  if(t==='notices') loadNotices();
+  if(t==='history') loadHistory();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+async function adminLogin(){
+  const pw=$('adminPw').value;
+  if(!pw) return;
+  const r=await postJSON('/api/admin/login',{password:pw});
+  if(r.ok){ $('loginMsg').textContent=''; showPanel(); }
+  else { $('loginMsg').className='msg err'; $('loginMsg').textContent=r.error||'Login failed'; }
+}
+
+async function logout(){ try{await postJSON('/api/auth/logout',{});}catch(e){} location.href='/login'; }
+
+async function loadStats(){
+  try{
+    const d=await getJSON('/api/admin/stats');
+    if(!d.ok){ $('loginView').classList.remove('hide'); $('panelView').classList.add('hide'); return; }
+    $('a-users').textContent=fmtNum(d.total_users);
+    $('a-credits').textContent=fmtNum(d.total_credits);
+    $('a-coupons').textContent=fmtNum(d.total_coupons);
+    $('a-couponcredits').textContent=fmtNum(d.total_coupon_credits);
+    $('a-glory').textContent=fmtNum(d.total_glory);
+    $('a-matches').textContent=fmtNum(d.total_matches);
+    try{
+      const s=await getJSON('/api/stats');
+      $('liveInfo').textContent='Online bots: '+(s.total_online||0)+' • Active matches: '+(s.total_active_matches||0)+' • READY: '+(s.total_accounts||0);
+    }catch(e){}
+  }catch(e){}
+}
+
+async function loadUsers(){
+  try{
+    const d=await getJSON('/api/admin/users');
+    if(!d.ok) return;
+    const list=d.users||[];
+    $('usersTable').innerHTML = list.length ? ('<table><tr><th>User</th><th>Credits</th><th>Guilds</th></tr>'+
+      list.map(u=>'<tr><td><b>'+esc(u.username)+'</b></td><td>'+esc(u.credits||0)+'</td><td>'+esc((u.guilds||[]).length)+'</td></tr>').join('')+'</table>')
+      : '<div class="mut" style="margin-top:10px">Koi user nahi.</div>';
+  }catch(e){}
+}
+
+async function addCredits(){
+  const username=$('creditUser').value.trim(), amount=parseInt($('creditAmt').value||'0');
+  const m=$('creditMsg');
+  if(!username||!amount){ m.className='msg err'; m.textContent='Username aur amount daalo'; return; }
+  const r=await postJSON('/api/admin/credits/add',{username,amount});
+  m.className='msg '+(r.ok?'ok':'err');
+  m.textContent=r.ok?('Done. New balance: '+r.new_balance):(r.error||'Failed');
+  if(r.ok){ $('creditUser').value=''; $('creditAmt').value=''; loadUsers(); loadStats(); }
+}
+
+async function loadCoupons(){
+  try{
+    const d=await getJSON('/api/admin/coupons');
+    if(!d.ok) return;
+    const list=d.coupons||[];
+    $('couponList').innerHTML = list.length ? ('<table><tr><th>Code</th><th>Credits</th><th>Status</th></tr>'+
+      list.map(c=>'<tr><td class="code">'+esc(c.code)+'</td><td>'+esc(c.credits)+'</td><td>'+(c.used_by?('used: '+esc(c.used_by)):'<b>unused</b>')+'</td></tr>').join('')+'</table>')
+      : '<div class="mut" style="margin-top:10px">Koi coupon nahi.</div>';
+  }catch(e){}
+}
+
+async function createCoupon(){
+  const credits=parseInt($('couponCredits').value||'10');
+  const m=$('couponMsg');
+  const r=await postJSON('/api/admin/coupon/create',{credits});
+  m.className='msg '+(r.ok?'ok':'err');
+  m.textContent=r.ok?('Coupon: '+r.code+'  (+'+r.credits+' credits)'):(r.error||'Failed');
+  if(r.ok) loadCoupons();
+}
+
+async function loadNotices(){
+  try{
+    const d=await getJSON('/api/notices');
+    const list=d.notices||[];
+    $('noticeList').innerHTML = list.length ? list.map(n=>'<div class="notice" style="border:1px solid #3a4a1d;background:#171f08;border-radius:12px;padding:10px 12px;margin-top:8px"><b style="color:#fde68a">'+esc(n.title)+'</b><br>'+esc(n.message)+'</div>').join('')
+      : '<div class="mut" style="margin-top:10px">Koi active notice nahi.</div>';
+  }catch(e){}
+}
+
+async function createNotice(){
+  const title=$('noticeTitle').value.trim(), message=$('noticeMsgInput').value.trim();
+  const m=$('noticeMsg');
+  if(!title||!message){ m.className='msg err'; m.textContent='Title aur message dono chahiye'; return; }
+  const r=await postJSON('/api/admin/notice/create',{title,message});
+  m.className='msg '+(r.ok?'ok':'err');
+  m.textContent=r.ok?'Notice published':(r.error||'Failed');
+  if(r.ok){ $('noticeTitle').value=''; $('noticeMsgInput').value=''; loadNotices(); }
+}
+
+async function loadHistory(){
+  try{
+    const d=await getJSON('/api/admin/history');
+    if(!d.ok) return;
+    const h=d.history||[];
+    $('historyList').innerHTML = h.length ? h.map(g=>(
+      '<div class="hist"><b>'+esc(g.username)+'</b> → Guild '+esc(g.guild_id||'-')+
+      '<div class="mut">'+esc(g.region||'BD')+' • '+esc(g.count)+' bots • '+esc(new Date((g.at||0)*1000).toLocaleString())+'</div></div>'
+    )).join('') : '<div class="mut" style="margin-top:10px">Koi history nahi.</div>';
+  }catch(e){}
+}
+
+(async function boot(){
+  try{
+    const me=await getJSON('/api/auth/me');
+    if(me.ok && me.is_admin) showPanel();
+  }catch(e){}
+})();
+</script>
+</body>
+</html>

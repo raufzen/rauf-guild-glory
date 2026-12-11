@@ -56,6 +56,29 @@ def seed(base_dir):
             os.makedirs(os.path.join(base_dir, d), exist_ok=True)
         except Exception:
             pass
+    # Templates/assets shipped inside the APK must be copied to writable storage
+    # (importlib resources are not browsable with os.path).
+    for d in ("templates", "assets"):
+        src_dir = os.path.join(_HERE, d)
+        dst_dir = os.path.join(base_dir, d)
+        if not os.path.isdir(src_dir):
+            continue
+        for root, _dirs, files in os.walk(src_dir):
+            rel = os.path.relpath(root, src_dir)
+            target_root = dst_dir if rel == "." else os.path.join(dst_dir, rel)
+            try:
+                os.makedirs(target_root, exist_ok=True)
+            except Exception:
+                continue
+            for fname in files:
+                dst = os.path.join(target_root, fname)
+                if os.path.exists(dst):
+                    continue
+                try:
+                    with open(os.path.join(root, fname), "rb") as fi, open(dst, "wb") as fo:
+                        fo.write(fi.read())
+                except Exception:
+                    pass
 
 
 def start(base_dir, preferred_port=20000):

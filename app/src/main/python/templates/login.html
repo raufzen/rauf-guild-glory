@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAUF GUILD GLORY — Login</title>
+<style>
+:root{--g:#22c55e;--g2:#16a34a;--bg:#04140a;--card:#0a2413;--line:#1d4d2c;--mt:#9ccc9f;--err:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#0d3a1d 0%,var(--bg) 55%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:22px}
+.card{width:100%;max-width:420px;background:rgba(10,36,19,.92);border:1px solid var(--line);border-radius:18px;padding:22px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.brand{text-align:center;margin-bottom:16px}
+.brand .k{font-size:11px;letter-spacing:.22em;color:var(--g);font-weight:700}
+.brand h1{margin:6px 0 2px;font-size:27px;letter-spacing:.04em}
+.brand h1 span{color:var(--g)}
+.brand p{margin:0;color:var(--mt);font-size:12.5px}
+.tabs{display:flex;background:#06190d;border:1px solid var(--line);border-radius:12px;padding:4px;margin:16px 0 14px}
+.tabs button{flex:1;background:transparent;border:0;color:var(--mt);padding:9px 8px;font-size:14px;font-weight:600;border-radius:9px;cursor:pointer}
+.tabs button.on{background:var(--g);color:#03130a}
+label{display:block;font-size:12px;color:var(--mt);margin:10px 0 5px}
+input,select{width:100%;padding:12px 13px;border-radius:11px;border:1px solid var(--line);background:#06190d;color:#fff;font-size:15px;outline:none}
+input:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(34,197,94,.14)}
+.btn{width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:linear-gradient(180deg,var(--g),var(--g2));color:#03130a;font-weight:800;font-size:15px;letter-spacing:.03em;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+.msg{min-height:18px;margin-top:12px;font-size:13px;text-align:center;color:var(--err)}
+.msg.ok{color:var(--g)}
+.foot{margin-top:16px;text-align:center;color:#6f9a78;font-size:11.5px;line-height:1.6}
+.foot a{color:var(--g);text-decoration:none}
+.adminlink{display:block;text-align:center;margin-top:10px;color:#79b986;font-size:12px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <div class="k">WHATSAPP AUTOMATION</div>
+    <h1>RAUF <span>GUILD GLORY</span></h1>
+    <p>Guild Glory Control Panel</p>
+  </div>
+
+  <div class="tabs">
+    <button id="tabLogin" class="on" onclick="mode('login')">Login</button>
+    <button id="tabReg" onclick="mode('register')">Register</button>
+  </div>
+
+  <form id="form" onsubmit="return submitForm(event)">
+    <label>Username</label>
+    <input id="username" autocomplete="username" placeholder="apna username" required>
+    <label>Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="password (min 4)" required>
+    <button class="btn" id="submitBtn">LOGIN</button>
+    <div class="msg" id="msg"></div>
+  </form>
+
+  <a class="adminlink" href="/admin-panel">Admin panel →</a>
+  <div class="foot">RAUF GUILD GLORY • Developed by RAUFZEN<br>https://raufzen.github.io</div>
+</div>
+
+<script>
+let current = 'login';
+function mode(m){
+  current = m;
+  document.getElementById('tabLogin').classList.toggle('on', m==='login');
+  document.getElementById('tabReg').classList.toggle('on', m==='register');
+  document.getElementById('submitBtn').textContent = m==='login' ? 'LOGIN' : 'CREATE ACCOUNT';
+  document.getElementById('password').autocomplete = m==='login' ? 'current-password' : 'new-password';
+  setMsg('');
+}
+function setMsg(t, ok){ const el=document.getElementById('msg'); el.textContent=t||''; el.className='msg'+(ok?' ok':''); }
+async function api(path, body){
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})});
+  return r.json();
+}
+async function submitForm(e){
+  e.preventDefault();
+  const username=document.getElementById('username').value.trim();
+  const password=document.getElementById('password').value;
+  if(!username||!password) return false;
+  document.getElementById('submitBtn').disabled=true;
+  setMsg('Please wait...', true);
+  try{
+    if(current==='register'){
+      const reg = await api('/api/auth/register',{username,password});
+      if(!reg.ok){ setMsg(reg.error||'Register failed'); return false; }
+    }
+    const res = await api('/api/auth/login',{username,password});
+    if(res.ok){ location.href='/dashboard'; }
+    else setMsg(res.error||'Login failed');
+  }catch(err){ setMsg('Network error: '+err.message); }
+  finally{ document.getElementById('submitBtn').disabled=false; }
+  return false;
+}
+fetch('/api/auth/me').then(r=>r.json()).then(d=>{ if(d.ok) location.href='/dashboard'; }).catch(()=>{});
+</script>
+</body>
+</html>

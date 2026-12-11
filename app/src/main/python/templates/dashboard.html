@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAUF GUILD GLORY — Dashboard</title>
+<style>
+:root{--g:#22c55e;--g2:#16a34a;--bg:#04140a;--card:#0a2413;--card2:#071c0f;--line:#1d4d2c;--mt:#9ccc9f;--err:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:30px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:rgba(4,20,10,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.logo{font-weight:800;font-size:15px;letter-spacing:.03em;line-height:1.1}
+.logo span{color:var(--g)}
+.grow{flex:1}
+.pill{background:#06190d;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;color:var(--mt)}
+.pill b{color:var(--g)}
+.logout{background:transparent;border:1px solid var(--line);color:#fca5a5;border-radius:10px;padding:7px 10px;font-size:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{white-space:nowrap;background:#06190d;border:1px solid var(--line);color:var(--mt);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+.nav button.on{background:var(--g);color:#03130a;border-color:var(--g)}
+.wrap{padding:14px;max-width:760px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px}
+.stat .l{font-size:11px;color:var(--mt);letter-spacing:.06em;text-transform:uppercase}
+.stat .v{font-size:23px;font-weight:800;margin-top:4px;color:var(--g)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.card h3{margin:0 0 10px;font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:#c7f5d3}
+label{display:block;font-size:12px;color:var(--mt);margin:8px 0 5px}
+input,select{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);background:#06190d;color:#fff;font-size:14px;outline:none}
+input:focus{border-color:var(--g)}
+.btn{padding:11px 14px;border:0;border-radius:11px;background:linear-gradient(180deg,var(--g),var(--g2));color:#03130a;font-weight:800;font-size:14px}
+.btn.sec{background:#06190d;border:1px solid var(--line);color:var(--g)}
+.btn.danger{background:#2a1113;border:1px solid #552024;color:#fca5a5}
+.btn.sm{padding:7px 10px;font-size:12px;border-radius:9px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{margin-top:10px;font-size:13px;color:var(--mt);min-height:16px;white-space:pre-wrap}
+.msg.err{color:var(--err)} .msg.ok{color:var(--g)}
+.team{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:var(--card2)}
+.team .th{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.team .name{font-weight:800;font-size:15px}
+.team .sub{color:var(--mt);font-size:11.5px;margin-top:2px}
+.tag{font-size:10.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mt)}
+.bot{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-top:1px dashed #143522;margin-top:8px}
+.bot:first-of-type{border-top:0}
+.bot .bn{font-weight:700;font-size:13px}
+.bot .bs{font-size:11px;color:var(--mt)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#64748b}
+.dot.on{background:var(--g)} .dot.off{background:var(--warn)}
+.log{height:250px;overflow:auto;background:#020c06;border:1px solid var(--line);border-radius:12px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.55}
+.log .ln{color:#9ccc9f;word-break:break-word}
+.log .ln.error{color:#fca5a5} .log .ln.success{color:#86efac} .log .ln.warning{color:#fcd34d}
+.notice{border:1px solid #3a4a1d;background:#171f08;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.notice b{color:#fde68a}
+.hide{display:none!important}
+.mut{color:var(--mt);font-size:12px}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #143522;font-size:13px}
+.hist:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">RAUF <span>GUILD GLORY</span></div>
+  <div class="grow"></div>
+  <div class="pill">Credits <b id="credits">–</b></div>
+  <button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<div class="nav" id="nav">
+  <button class="on" data-tab="overview">Overview</button>
+  <button data-tab="squads">Squads</button>
+  <button data-tab="start">Start Guild</button>
+  <button data-tab="history">History</button>
+  <button data-tab="account">Account</button>
+</div>
+
+<div class="wrap">
+  <div id="noticeBox"></div>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview">
+    <div class="grid">
+      <div class="stat"><div class="l">Online Bots</div><div class="v" id="s-online">0</div></div>
+      <div class="stat"><div class="l">Active Matches</div><div class="v" id="s-matches">0</div></div>
+      <div class="stat"><div class="l">Total Glory</div><div class="v" id="s-glory">0</div></div>
+      <div class="stat"><div class="l">Matches Started</div><div class="v" id="s-started">0</div></div>
+      <div class="stat"><div class="l">Exp / Hour</div><div class="v" id="s-exp">0</div></div>
+      <div class="stat"><div class="l">Bots Ready</div><div class="v" id="s-ready">0</div></div>
+    </div>
+    <div class="card">
+      <h3>Live Console</h3>
+      <div class="log" id="logBox"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sec sm" onclick="clearLogs()">Clear logs</button>
+        <span class="mut" id="createInfo"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SQUADS -->
+  <section id="tab-squads" class="hide">
+    <div class="card">
+      <div class="row">
+        <div class="grow"><h3 style="margin:0">Squads / Bots</h3></div>
+        <button class="btn sec sm" onclick="loadTeams()">Refresh</button>
+      </div>
+      <div class="mut" style="margin-top:6px">Auto refresh har 5 sec.</div>
+      <div id="teams"></div>
+    </div>
+  </section>
+
+  <!-- START -->
+  <section id="tab-start" class="hide">
+    <div class="card">
+      <h3>Start Guild Glory</h3>
+      <label>Guild / Clan ID</label>
+      <input id="guildId" inputmode="numeric" placeholder="e.g. 3101807266">
+      <label>Region</label>
+      <select id="region">
+        <option value="BD">BD — Bangladesh</option>
+        <option value="IND">IND — India</option>
+        <option value="PK">PK — Pakistan</option>
+        <option value="SG">SG — Singapore</option>
+        <option value="ID">ID — Indonesia</option>
+        <option value="BR">BR — Brazil</option>
+        <option value="RU">RU — Russia</option>
+        <option value="US">US — United States</option>
+        <option value="TH">TH — Thailand</option>
+        <option value="VN">VN — Vietnam</option>
+      </select>
+      <label>Bots (credits per bot)</label>
+      <select id="botCount">
+        <option value="4">4 bots (1 squad)</option>
+        <option value="1">1 bot</option>
+        <option value="2">2 bots</option>
+        <option value="3">3 bots</option>
+      </select>
+      <div class="msg" id="startMsg"></div>
+      <button class="btn" style="width:100%;margin-top:12px" onclick="startGuild()">START GUILD</button>
+      <div class="mut" style="margin-top:10px">Credits balance se count minus hoga. Bots automatically create hoke guild join karenge.</div>
+    </div>
+    <div class="card">
+      <h3>Create Standalone Squad</h3>
+      <div class="mut">Bina guild ke bhi bots create kar sakte ho (admin/legacy API).</div>
+      <button class="btn sec" style="width:100%;margin-top:10px" onclick="createTeam()">Create 4 bots</button>
+      <div class="msg" id="teamMsg"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="hide">
+    <div class="card">
+      <div class="row"><div class="grow"><h3 style="margin:0">Guild History</h3></div><button class="btn sec sm" onclick="loadHistory()">Refresh</button></div>
+      <div id="history"></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section id="tab-account" class="hide">
+    <div class="card">
+      <h3>Redeem Coupon</h3>
+      <div class="row">
+        <input id="coupon" placeholder="YASH-XXXXXXXX" style="flex:1;min-width:160px">
+        <button class="btn" onclick="redeem()">Redeem</button>
+      </div>
+      <div class="msg" id="redeemMsg"></div>
+    </div>
+    <div class="card">
+      <h3>Change Password</h3>
+      <label>Current password</label>
+      <input id="oldPw" type="password">
+      <label>New password</label>
+      <input id="newPw" type="password">
+      <button class="btn" style="width:100%;margin-top:12px" onclick="changePw()">UPDATE PASSWORD</button>
+      <div class="msg" id="pwMsg"></div>
+    </div>
+    <div class="card">
+      <h3>Account</h3>
+      <div class="mut">Username: <b id="meName" style="color:#fff">–</b></div>
+      <div class="mut">Credits: <b id="meCredits" style="color:var(--g)">–</b></div>
+    </div>
+  </section>
+</div>
+
+<script>
+let me = null, statsTimer=null, teamsTimer=null, activeTab='overview';
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function getJSON(path){ const r=await fetch(path,{credentials:'same-origin'}); return r.json(); }
+async function postJSON(path, body){
+  const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  return r.json();
+}
+
+async function boot(){
+  try{
+    me = await getJSON('/api/auth/me');
+    if(!me.ok){ location.href='/login'; return; }
+  }catch(e){ location.href='/login'; return; }
+  $('meName').textContent = me.username;
+  $('meCredits').textContent = me.credits;
+  $('credits').textContent = me.credits;
+  loadNotices(); loadStats(); loadTeams(); loadHistory();
+  statsTimer=setInterval(loadStats,3000);
+  teamsTimer=setInterval(()=>{ if(activeTab==='squads') loadTeams(); },5000);
+}
+
+function switchTab(t){
+  activeTab=t;
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['overview','squads','start','history','account'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+  if(t==='squads') loadTeams();
+  if(t==='history') loadHistory();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+async function loadStats(){
+  try{
+    const d = await getJSON('/api/stats');
+    $('s-online').textContent = d.total_online||0;
+    $('s-matches').textContent = d.total_active_matches||0;
+    $('s-glory').textContent = d.total_glory||0;
+    $('s-started').textContent = d.total_matches_started||0;
+    $('s-exp').textContent = d.exp_per_hour||0;
+    $('s-ready').textContent = d.total_accounts||0;
+    $('createInfo').textContent = d.creating ? ('Creating: '+(d.create_meta&&d.create_meta.message?d.create_meta.message:'in progress...')) : '';
+    renderLogs(d.logs||[]);
+  }catch(e){}
+}
+
+function renderLogs(logs){
+  const box=$('logBox');
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  box.innerHTML = logs.slice(-120).map(l=>{
+    const lv=String(l.level||'info').toLowerCase();
+    return '<div class="ln '+(['error','success','warning'].includes(lv)?lv:'')+'">'+
+      '<span style="color:#4b7a58">'+(l.time||'')+'</span> '+esc(l.message||l)+'</div>';
+  }).join('') || '<div class="ln" style="color:#4b7a58">No logs yet.</div>';
+  if(atBottom) box.scrollTop = box.scrollHeight;
+}
+async function clearLogs(){ await postJSON('/api/logs/clear',{}); loadStats(); }
+
+async function loadTeams(){
+  try{
+    const d = await getJSON('/api/teams');
+    const teams = d.teams||[];
+    if(!teams.length){ $('teams').innerHTML='<div class="mut" style="margin-top:12px">Koi squad nahi. Start Guild se banao.</div>'; return; }
+    $('teams').innerHTML = teams.map(t=>{
+      const bots = (t.accounts||[]).map(a=>{
+        const live = (t.bots_live||[]).find(x=>String(x.uid)===String(a.uid) || String(x.account_id)===String(a.account_id)) || {};
+        const st = String(live.status||'CONNECTING').toUpperCase();
+        const on = ['ONLINE','IN_MATCH','SEARCHING','IN_TEAM','JOINING','CONNECTING'].includes(st);
+        const paused = !!live.is_paused || st==='PAUSED';
+        return '<div class="bot">'+
+          '<div><div class="bn"><span class="dot '+(paused?'off':(on?'on':''))+'"></span>'+esc(live.nickname||a.nickname||('BOT '+String(a.uid).slice(-4)))+'</div>'+
+          '<div class="bs">'+esc(st)+' • Lv '+esc(live.level||a.level||2)+' • Matches '+esc(live.matches_played||0)+'</div></div>'+
+          '<div class="row">'+
+            '<button class="btn sec sm" onclick="pauseBot(\''+esc(a.uid)+'\')">'+(paused?'Resume':'Pause')+'</button>'+
+            '<button class="btn sec sm" onclick="restartBot(\''+esc(a.uid)+'\')">Restart</button>'+
+            '<button class="btn danger sm" onclick="deleteBot(\''+esc(a.uid)+'\')">Delete</button>'+
+          '</div></div>';
+      }).join('');
+      return '<div class="team"><div class="th"><div>'+
+        '<div class="name">'+esc(t.clan_name||('Guild '+(t.clan_id||'')))+'</div>'+
+        '<div class="sub">'+esc(t.region||'BD')+' • Clan '+esc(t.clan_id||'-')+' • '+esc(t.alive_bots||0)+'/'+(t.accounts||[]).length+' alive • '+esc(t.matches_played||0)+' matches</div>'+
+        '<div class="sub">Glory: '+esc(t.group_glory||0)+' (+'+esc(t.group_glory_gained||0)+')</div>'+
+        '</div><div class="row"><span class="tag">'+esc(t.group_id||'')+'</span>'+
+        '<button class="btn danger sm" onclick="deleteTeam(\''+esc(t.group_id||t.clan_id||'')+'\')">Del</button></div></div>'+
+        bots+'</div>';
+    }).join('');
+  }catch(e){ $('teams').innerHTML='<div class="mut">'+esc(e.message)+'</div>'; }
+}
+
+async function pauseBot(uid){ await postJSON('/api/account/pause',{uid}); loadTeams(); }
+async function restartBot(uid){ await postJSON('/api/account/restart',{uid}); loadTeams(); }
+async function deleteBot(uid){ if(!confirm('Bot delete karna hai?')) return; await postJSON('/api/account/delete',{uid}); loadTeams(); }
+async function deleteTeam(gid){ if(!confirm('Poori squad delete karni hai?')) return; await postJSON('/api/team/delete',{group_id:gid,clan_id:gid}); loadTeams(); }
+
+async function startGuild(){
+  const clan_id=$('guildId').value.trim();
+  const region=$('region').value;
+  const count=parseInt($('botCount').value||'4');
+  const m=$('startMsg');
+  if(!clan_id){ m.className='msg err'; m.textContent='Guild/Clan ID daalo'; return; }
+  if((me.credits||0) < count){ m.className='msg err'; m.textContent='Credits kam hai. Need '+count+', have '+(me.credits||0); return; }
+  m.className='msg'; m.textContent='Starting...';
+  try{
+    const r=await postJSON('/api/user/start_guild',{clan_id,region,count});
+    if(r.ok){ m.className='msg ok'; m.textContent='Started! Credits left: '+r.credits_left; me.credits=r.credits_left; $('credits').textContent=me.credits; loadStats(); loadTeams(); }
+    else { m.className='msg err'; m.textContent=r.error||'Failed'; }
+  }catch(e){ m.className='msg err'; m.textContent=e.message; }
+}
+async function createTeam(){
+  const m=$('teamMsg'); m.className='msg'; m.textContent='Creating...';
+  try{
+    const r=await postJSON('/api/create_team',{region:$('region').value,clan_id:$('guildId').value.trim(),count:4});
+    m.className='msg '+(r.ok?'ok':'err'); m.textContent=r.ok?(r.msg||'Started'):(r.error||'Failed');
+    loadStats(); loadTeams();
+  }catch(e){ m.className='msg err'; m.textContent=e.message; }
+}
+
+async function loadHistory(){
+  try{
+    const d=await getJSON('/api/user/history');
+    const h=d.history||[];
+    $('history').innerHTML = h.length ? h.map(g=>(
+      '<div class="hist"><div><b>'+esc(g.clan_id||g.guild_id)+'</b><div class="mut">'+esc(g.region||'BD')+' • '+esc(g.count)+' bots • live '+esc(g.current_bots||0)+'</div></div>'+
+      '<div class="mut">'+esc(new Date((g.at||0)*1000).toLocaleString())+'</div></div>'
+    )).join('') : '<div class="mut">Abhi koi history nahi.</div>';
+  }catch(e){}
+}
+
+async function loadNotices(){
+  try{
+    const d=await getJSON('/api/notices');
+    const list=d.notices||[];
+    $('noticeBox').innerHTML = list.map(n=>'<div class="notice"><b>'+esc(n.title)+'</b><br>'+esc(n.message)+'</div>').join('');
+  }catch(e){}
+}
+
+async function redeem(){
+  const code=$('coupon').value.trim().toUpperCase(); const m=$('redeemMsg');
+  if(!code) return;
+  const r=await postJSON('/api/user/redeem',{code});
+  if(r.ok){ m.className='msg ok'; m.textContent='+'+r.credits_added+' credits! Balance: '+r.new_balance; me.credits=r.new_balance; $('credits').textContent=me.credits; $('meCredits').textContent=me.credits; }
+  else { m.className='msg err'; m.textContent=r.error||'Invalid coupon'; }
+}
+
+async function changePw(){
+  const m=$('pwMsg');
+  const r=await postJSON('/api/user/change_password',{old_password:$('oldPw').value,new_password:$('newPw').value});
+  m.className='msg '+(r.ok?'ok':'err'); m.textContent=r.ok?'Password updated':(r.error||'Failed');
+  if(r.ok){ $('oldPw').value=''; $('newPw').value=''; }
+}
+
+async function logout(){ try{ await postJSON('/api/auth/logout',{}); }catch(e){} location.href='/login'; }
+boot();
+</script>
+</body>
+</html>
