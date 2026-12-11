@@ -21,35 +21,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Python 3.10 (Chaquopy buildPython)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Build APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk "out/RAUF-GUILD-GLORY-v1.0.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/RAUF-GUILD-GLORY-v2.0.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: RAUF-GUILD-GLORY-APK
-          path: out/RAUF-GUILD-GLORY-v1.0.apk
+          path: out/RAUF-GUILD-GLORY-v2.0.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: RAUF GUILD GLORY v1.0.${{ github.run_number }}
+          tag_name: v2.0.${{ github.run_number }}
+          name: RAUF GUILD GLORY v2.0.${{ github.run_number }}
           body: |
-            **RAUF GUILD GLORY** — Guild Glory Control Panel app
-            Developed by RAUFZEN • https://raufzen.github.io
+            **RAUF GUILD GLORY v2.0** — self-contained panel app
+            Panel phone ke andar hi chalta hai (Python + Chaquopy), open karte hi auto-start.
 
-            Install: download the APK below → allow install from unknown sources → open.
-          files: out/RAUF-GUILD-GLORY-v1.0.apk
+            Install: APK download karo → unknown sources allow → install → open.
+          files: out/RAUF-GUILD-GLORY-v2.0.apk
           generate_release_notes: true
