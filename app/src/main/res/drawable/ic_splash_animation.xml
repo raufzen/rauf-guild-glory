@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http.com/paulberry/android">
+  <!-- Load the base splash image (we'll use a static PNG) -->
+  <objectAnimator
+      android:propertyName="alpha"
+      android:valueFrom="0"
+      android:valueTo="1"
+      android:duration="500"/>
+  <objectAnimator
+      android:propertyName="scaleX"
+      android:valueFrom="0.5"
+      android:valueTo="1"
+      android:duration="500"
+      android startOffset="200"/>
+  <objectAnimator
+      android:propertyName="scaleY"
+      android:valueFrom="0.5"
+      android:valueTo="1"
+      android:duration="500"
+      android:startOffset="200"/>
+  <!-- Crown appears after logo -->
+  <objectAnimator
+      android:propertyName="alpha"
+      android:targetName="crown"
+      android:valueFrom="0"
+      android:valueTo="1"
+      android:duration="400"
+      android:startOffset="800"/>
+  <!-- Green light sweep -->
+  <objectAnimator
+      android:propertyName="progress"
+      android:valueFrom="0"
+      android:valueTo="1"
+      android:duration="1200"
+      android:startOffset="1500"
+      android:repeatCount="0"/>
+</animated-vector>

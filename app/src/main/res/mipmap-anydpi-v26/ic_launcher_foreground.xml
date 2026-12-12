@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="240dp"
+    android:viewportWidth="240" android:viewportHeight="240">
+  <!-- Background circle in dark emerald -->
+  <circle android:cx="120" android:cy="120" android:r="108" android:fill="#04140A"/>
+  <!-- Emerald ring -->
+  <circle android:cx="120" android:cy="120" android:r="96" android:fill="#22C55E"/>
+  <!-- White "R" monogram simplified as two blocks -->
+  <rect android:width="72" android:height="72" android:x="84" android:y="84" android:fill="#FFFFFF"/>
+  <rect android:width="40" android:height="96" android:x="100" android:y="72" android:rotate="45" android:fill="#FFFFFF"/>
+</vector>

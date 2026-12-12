@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+  <!-- Allow cleartext only for the local panel (127.0.0.1). All other traffic must use HTTPS. -->
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates android:trust="system"/>
+    </trust-anchors>
+  </base-config>
+
+  <!-- Explicitly allow localhost & 127.0.0.1 for the local Python panel -->
+  <domain-config>
+    <domain>127.0.0.1</domain>
+    <cleartextTrafficPermitted="true"/>
+  </domain-config>
+  <domain-config>
+    <domain>localhost</domain>
+    <cleartextTrafficPermitted="true"/>
+  </domain-config>
 </network-security-config>

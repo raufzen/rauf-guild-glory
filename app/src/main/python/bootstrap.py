@@ -98,7 +98,17 @@ def start(base_dir, preferred_port=20000):
         if _STATE["started"]:
             return "already"
         _STATE["started"] = True
+        _STATE["port"] = 0
+        _STATE["error"] = ""
     seed(base_dir)
+    # Remove any stale port from a previous process so the WebView never
+    # connects to a panel that is not actually listening.
+    try:
+        p = os.path.join(base_dir, "port.txt")
+        if os.path.exists(p):
+            os.remove(p)
+    except Exception:
+        pass
     os.environ["GG_DATA_DIR"] = base_dir
     os.environ.setdefault("ADMIN_PASSWORD", "RAUFZEN")
     _log(base_dir, "=== panel starting ===")

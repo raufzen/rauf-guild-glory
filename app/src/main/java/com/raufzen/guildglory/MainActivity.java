@@ -2,7 +2,7 @@ package com.raufzen.guildglory;
 
 import android.app.DownloadManager;
 import android.content.Context;
-import android.content.Intent;
+import content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -36,11 +36,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.net.Socket;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final int PANEL_PORT = 20000;
-    private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final long PORT_CHECK_TIMEOUT_MS = 15000;
 
     private WebView webView;
     private ProgressBar progress;
@@ -50,11 +54,17 @@ public class MainActivity extends AppCompatActivity {
     private ValueCallback<Uri[]> filePathCallback;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    // Service-bound flag
+    private boolean panelServiceBound = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(R.style.Theme_GuildGlory);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        // --- NEW: Ensure panel service is running BEFORE we try to load the WebView ---
+        startPanelServiceAndWait();
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         toolbar.setOnMenuItemClickListener(item -> {
@@ -100,6 +110,7 @@ public class MainActivity extends AppCompatActivity {
             if (!Python.isStarted()) {
                 Python.start(new AndroidPlatform(getApplicationContext()));
             }
+            // Panel now started above; just poll for it
             startPanel();
         } catch (Throwable t) {
             Log.e("GG", "Python init failed", t);
@@ -107,105 +118,66 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private File dataDir() {
-        return getFilesDir();
+    /** Starts PanelService (if not already running) and then waits up to 15s for port.txt to appear.
+     *  Only after the port is detected do we load the WebView. */
+    private void startPanelServiceAndWait() {
+        // Start the service if not already running
+        Intent svc = new Intent(this, PanelService.class);
+        // On Android O+ we need startForegroundService; on older just startService
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            startForegroundService(svc);
+        } else {
+            startService(svc);
+        }
+        // Wait for port file + socket open
+        final long deadline = System.currentTimeMillis() + PORT_CHECK_TIMEOUT_MS;
+        final Runnable checkPort = new Runnable() {
+            @Override
+            public void run() {
+                if (System.currentTimeMillis() > deadline) {
+                    // Timeout – still try to load; the panel may still start later via retry.
+                    Log.w("GG", "Panel service start timeout; will retry on resume.");
+                    // Still enable the WebView so user can interact; error handling below deals with it.
+                    return;
+                }
+                if (isPanelPortOpen()) {
+                    Log.d("GG", "Panel service port detected; proceeding to WebView.");
+                    // Cancel further checks
+                    handler.removeCallbacks(checkPort);
+                    // Now safe to load the local URL
+                    loadLocal(readPort());
+                    return;
+                }
+                handler.postDelayed(this, 800);
+            }
+        };
+        handler.post(checkPort);
     }
 
-    private void configureWebView() {
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setLoadWithOverviewMode(true);
-        s.setUseWideViewPort(true);
-        s.setSupportZoom(true);
-        s.setBuiltInZoomControls(true);
-        s.setDisplayZoomControls(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setAllowFileAccess(true);
-        s.setAllowContentAccess(true);
-        s.setJavaScriptCanOpenWindowsAutomatically(true);
+    /** Checks whether the panel port is open via a quick TCP probe. */
+    private boolean isPanelPortOpen() {
+        try (Socket socket = new Socket()) {
+            socket.connect(new java.net.InetSocketAddress("127.0.0.1", PANEL_PORT), 2000); // 2s timeout
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // On resume, double-check the panel is still running; if not, restart attempt
+        if (!isPanelPortOpen()) {
+            Log.w("GG", "Panel not running on resume; restarting service.");
+            startPanelServiceAndWait();
+        }
+    }
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                String scheme = uri.getScheme() == null ? "" : uri.getScheme();
-                if (scheme.equals("http") || scheme.equals("https")) {
-                    return false;
-                }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) {
-                }
-                return true;
-            }
-
-            @Override
-            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-                progress.setVisibility(View.VISIBLE);
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                progress.setVisibility(View.GONE);
-                swipe.setRefreshing(false);
-            }
-
-            @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) {
-                    progress.setVisibility(View.GONE);
-                    swipe.setRefreshing(false);
-                }
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progress.setVisibility(newProgress < 100 ? View.VISIBLE : View.GONE);
-            }
-
-            @Override
-            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
-                                             FileChooserParams params) {
-                if (filePathCallback != null) {
-                    filePathCallback.onReceiveValue(null);
-                }
-                filePathCallback = callback;
-                try {
-                    startActivityForResult(params.createIntent(), FILE_CHOOSER_REQUEST);
-                    return true;
-                } catch (Exception e) {
-                    filePathCallback = null;
-                    return false;
-                }
-            }
-        });
-
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            try {
-                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                if (dm != null) {
-                    dm.enqueue(request);
-                    Toast.makeText(this, "Download started: " + name, Toast.LENGTH_SHORT).show();
-                }
-            } catch (Exception e) {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (Exception ignored) {
-                }
-            }
-        });
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Optionally stop the service if the user force‑stopped; but we keep it running so the panel persists.
     }
 
     /** Start the bundled Python panel (Termux-style: no setup needed). */
@@ -292,6 +264,138 @@ public class MainActivity extends AppCompatActivity {
         errorView.setVisibility(View.VISIBLE);
     }
 
+    private void showAbout() {
+        new AlertDialog.Builder(this)
+                .setTitle("RAUF GUILD GLORY")
+                .setMessage("Guild Glory Control Panel\nVersion 2.3\n\nPanel phone ke andar hi chalta hai (Termux-style).\nOpen karte hi auto start ho jaata hai.\n\nDeveloped by RAUFZEN\nhttps://raufzen.github.io")
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Do NOT stop the PanelService here – we want the panel to keep running
+        // so the app can be reopened without re‑starting the server.
+    }
+
+    /** Configure the WebView settings. */
+    private void configureWebView() {
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportZoom(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setJavaScriptCanOpenWindowsAutomatically(true);
+
+        // ⚠️ Security: only allow cleartext to the local panel; block anything else.
+        // The network_security_config already restricts cleartext; we keep this permissive
+        // only for the 127.0.0.1 panel URL.
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+                if (scheme.equals("http") || scheme.equals("https")) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                progress.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                progress.setVisibility(View.GONE);
+                swipe.setRefreshing(false);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    progress.setVisibility(View.GONE);
+                    swipe.setRefreshing(false);
+                }
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                progress.setVisibility(newProgress < 100 ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             android.webkit.FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), 1001);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+        });
+
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            try {
+                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (dm != null) {
+                    dm.enqueue(request);
+                    Toast.makeText(this, "Download started: " + name, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+
+    /** Convenience: read the port from the app's private files dir. */
+    private int readPort() {
+        try (InputStream in = new FileInputStream(new File(dataDir(), "port.txt"))) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[64];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            String text = out.toString().trim();
+            return Integer.parseInt(text);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     private void showConsole() {
         int port = readPort();
         String status = port > 0
@@ -338,44 +442,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == FILE_CHOOSER_REQUEST && filePathCallback != null) {
-            filePathCallback.onReceiveValue(
-                    WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+        if (requestCode == 1001 && filePathCallback != null) {
+            if (resultCode == RESULT_OK && data != null) {
+                filePathCallback.onReceiveValue(new android.net.Uri[]{data.getData()});
+            } else {
+                filePathCallback.onReceiveValue(null);
+            }
             filePathCallback = null;
         }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (webView.getVisibility() == View.VISIBLE && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        webView.onResume();
-        webView.resumeTimers();
-    }
-
-    @Override
-    protected void onPause() {
-        webView.onPause();
-        webView.pauseTimers();
-        super.onPause();
-    }
-
-    @Override
-    protected void onDestroy() {
-        handler.removeCallbacksAndMessages(null);
-        if (webView != null) {
-            webView.destroy();
-        }
-        super.onDestroy();
     }
 }

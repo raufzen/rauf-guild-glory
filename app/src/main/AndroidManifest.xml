@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SERVICE" android:maxSdkVersion="32" />
 
     <application
         android:allowBackup="true"
@@ -24,5 +26,31 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Panel service: owns the local HTTP server and keeps it alive -->
+        <service
+            android:name=".PanelService"
+            android:exported="false"
+            android:foregroundServiceType="dataTransfer"
+            android:process=":panel" >
+            <intent-filter>
+                <action android:name="com.raufzen.guildglory.START_PANEL" />
+            </intent-filter>
+        </service>
+
+        <!-- FileProvider for safe APK installation -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:xmlns:android="http://schemas.android.com/apk/res/android"
+                android:freight_paths>
+                <files-path name="updates" path="." />
+                <files-path name="app_documents" path="documents" />
+            </meta-data>
+        </provider>
     </application>
 </manifest>
