@@ -46,10 +46,9 @@
             android:grantUriPermissions="true">
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
-                android:xmlns:android="http://schemas.android.com/apk/res/android"
-                android:freight_paths>
-                <files-path name="updates" path="." />
-                <files-path name="app_documents" path="documents" />
+                android:resource_paths>
+                <root-path name="updates" path="." />
+                <root-path name="app_documents" path="documents" />
             </meta-data>
         </provider>
     </application>
