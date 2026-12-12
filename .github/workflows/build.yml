@@ -1,4 +1,4 @@
-name: Build RAUF GUILD GLORY APK
+name: Build RAUF GUILD GLORY APK (Debug)
 
 on:
   push:
@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: write
-  # Needed for secret access
-  secrets: read
 
 jobs:
   build:
@@ -33,45 +31,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # --- Signing: decode keystore from GitHub secrets ---
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > release_keystore.p12
-
-      - name: Grant execute permission to keystore
-        run: chmod 644 release_keystore.p12
-
-      - name: Assemble Debug APK
+      - name: Build APK (debug)
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Sign APK (release)
-        # Sign the debug APK with the release keystore, v2 signing scheme
-        run: |
-          apk="app/build/outputs/apk/debug/app-debug.apk"
-          # Use uber-apk-signer or apksigner from SDK
-          # Here we use the bundled apksigner from the Ubuntu image (or install if missing)
-          sdkmanager "platforms;android-34" >/dev/null 2>&1 || true
-          # apksigner is part of build-tools; use it
-          apksigner sign --ks release_keystore.p12 \
-            --ks-pass pass:$KEYSTORE_PASSWORD \
-            --key-pass pass:$KEY_PASSWORD \
-            --ks-key-alias $KEY_ALIAS \
-            --out app/build/outputs/apk/release/app-release.apk \
-            $apk
-
-      - name: Rename APK (versioned)
+      - name: Rename APK (debug)
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk "out/RAUF-GUILD-GLORY-v2.4.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "out/RAUF-GUILD-GLORY-v2.4-debug.apk"
 
-      - name: Compute SHA-256
+      - name: Compute SHA-256 (debug)
         run: |
-          apk="out/RAUF-GUILD-GLORY-v2.4.${{ github.run_number }}.apk"
+          apk="out/RAUF-GUILD-GLORY-v2.4-debug.apk"
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           echo "sha256=$sha" >> $GITHUB_ENV
 
@@ -79,31 +49,32 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: RAUF-GUILD-GLORY-APK
-          path: out/RAUF-GUILD-GLORY-v2.4.${{ github.run_number }}.apk
+          path: out/RAUF-GUILD-GLORY-v2.4-debug.apk
 
-      - name: Publish release
+      - name: Publish release (debug)
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v2.4.${{ github.run_number }}
-          name: RAUF GUILD GLORY v2.4.${{ github.run_number }}
+          tag_name: v2.4.0-debug
+          name: RAUF GUILD GLORY v2.4.0 (Debug Build)
           body: |
-            **RAUF GUILD GLORY v2.4** — self-contained panel app
-            Panel phone ke andar hi chalta hai (Python + Chaquopy), open karte hi auto-start.
+            **RAUF GUILD GLORY v2.4.0** — Debug build for testing.
 
-            🛠️ **What's new:**
-            - Stable local server with PanelService (no more ERR_CONNECTION_REFUSED)
-            - Automatic update checker (GitHub-driven, SHA‑256 verified)
-            - Adaptive icons & premium splash screen
-            - New adaptive icon (RGG crown monogram), updated branding
-            - Improved Apache/AAB handling and APK signing
-            - Better background/resume recovery
-            - Enhanced admin login with env‑based password
-            - Coupon system overhauled (RAUF- codes, usage tracking)
-            - Guild creation validation & clearer errors
-            - Version code auto‑increment (v2.4.x series)
+            This is a debug-signed APK for testing the v2.4 features:
+            - PanelService stable localhost connection
+            - Update checker (framework ready, needs keystore secrets)
+            - Adaptive icons & premium splash
+            - Network security config hardened
+            - Admin login with RAUFZEN/YASH password
+            - Coupon system RAUF- codes
+            - Guild creation validation
+
+            ⚠️ **Important:** This is a debug build. For a production release,
+            generate a release keystore and add 4 GitHub secrets:
+            `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+
+            SHA-256: ${{ env.sha256 }}
 
             Install: APK download karo → unknown sources allow → install → open.
-            SHA‑256: ${{ env.sha256 }}
-          files: out/RAUF-GUILD-GLORY-v2.4.${{ github.run_number }}.apk
-          generate_release_notes: true
+          files: out/RAUF-GUILD-GLORY-v2.4-debug.apk
+          generate_release_notes: false
